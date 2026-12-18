@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -68,3 +68,15 @@ assert.deepStrictEqual(selfBad(S(),IT,true),[]);
 {const d=S();d.extra=[{goal:'g',result:'',share:''}];assert.ok(selfBad(d,IT,true)[0].includes('추가 성과 1'))}
 {const d=S();d.kres={};assert.ok(selfBad(d,[],true).some(e=>e.includes('1개 이상')))}
 console.log('self ok');
+
+// 평가 점수 · 등급 (인사평가 사이트 · 엑셀 산식과 같게)
+assert.strictEqual(wScore({perf:60,comp:20,att:20},{perf:'85',comp:'80',att:'90'}),85);
+assert.strictEqual(wScore({perf:70,comp:20,att:10},{perf:'83',comp:'77',att:'91'}),82.6);   // 58.1+15.4+9.1
+assert.strictEqual(wScore({perf:60,comp:20,att:20},{perf:'85',comp:'',att:'90'}),null);
+assert.strictEqual(gradeOf(86,80),'A');assert.strictEqual(gradeOf(95,95),'S');assert.strictEqual(gradeOf(74.9,70),'C+');assert.strictEqual(gradeOf(69.9,65),'C');
+assert.strictEqual(gradeOf(82,55),'D+');                                                  // 60 미만 지표가 있으면 D+ 이하
+assert.deepStrictEqual(evalBad({scores:{perf:'85',comp:'80',att:'75'},why:{}}),[]);
+assert.strictEqual(evalBad({scores:{perf:'95',comp:'80',att:'75'},why:{}}).length,1);
+assert.deepStrictEqual(evalBad({scores:{perf:'95',comp:'80',att:'75'},why:{perf:'근거'}}),[]);
+assert.strictEqual(evalBad({scores:{perf:'',comp:'80',att:'101'},why:{}}).length,2);
+console.log('eval ok');

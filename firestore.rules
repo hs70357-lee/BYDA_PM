@@ -94,12 +94,54 @@ service cloud.firestore {
         && s is map && s.keys().hasOnly(['perf', 'comp', 'att'])
         && score(s.get('perf', ''), need) && score(s.get('comp', ''), need) && score(s.get('att', ''), need);
     }
-    // 자기평가 self/{uid}: 본인은 제출 전 또는 마감일까지 수정, 평가자(개인 합의서 컨펌 라인)는 제출된 것만 읽기
+    // 평가자: 개인 합의서 컨펌 라인에서 경영관리팀(HR)을 뺀 n번째 (0 = 1차, 1 = 2차)
+    function rater(id, n) {
+      let c = hasLine('p_' + id) ? line('p_' + id).get('chain', []).removeAll(['HR']) : [];
+      return staff() && c.size() > n && c[n] == request.auth.uid;
+    }
+    // 평가 시작일부터 (비어 있으면 바로)
+    function begun(k) { return todayKst() >= evDay(k); }
+    function rater1(id) { return rater(id, 0) && begun('firstFrom'); }
+    function rater2(id) { return rater(id, 1) && begun('secondFrom'); }
+    function done(col, id) {
+      return exists(/databases/$(database)/documents/$(col)/$(id))
+        && get(/databases/$(database)/documents/$(col)/$(id)).data.get('submitted', false) == true;
+    }
+    function evalOk() {
+      let d = request.resource.data; let s = d.get('scores', {}); let need = d.get('submitted', false) == true;
+      return d.keys().hasOnly(['scores', 'why', 'opinion', 'promo', 'submitted', 'submittedAt', 'at'])
+        && s is map && s.keys().hasOnly(['perf', 'comp', 'att'])
+        && score(s.get('perf', ''), need) && score(s.get('comp', ''), need) && score(s.get('att', ''), need);
+    }
+    // 진행 상태 evst/{uid} = {self, first, second}: 각자 자기 칸만, '제출'은 그 문서가 실제로 제출된 경우에만
+    function onlyKey(k, id) {
+      return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly([k, 'at'])
+        && (request.resource.data.get(k, false) != true || done(k, id));
+    }
+    match /evst/{id} {
+      allow read: if staff();
+      allow write: if isAdmin() || (isMe(id) && onlyKey('self', id))
+        || (rater(id, 0) && onlyKey('first', id)) || (rater(id, 1) && onlyKey('second', id));
+    }
+    // 자기평가 self/{uid}: 본인은 제출 전 또는 마감일까지 수정, 1 · 2차 평가자는 평가 시작일부터 제출된 것만 읽기
     match /self/{id} {
       allow read: if isAdmin() || isMe(id)
-        || (inChain('p_' + id) && resource != null && resource.data.get('submitted', false) == true);
+        || ((rater1(id) || rater2(id)) && resource != null && resource.data.get('submitted', false) == true);
       allow create, update: if isAdmin()
         || (isMe(id) && (notSubmitted() || todayKst() <= evDay('selfDue')) && selfOk());
+    }
+    // 1차 평가 first/{uid}: 1차 평가자가 작성, 2차 평가자는 제출된 것만 참고. 피평가자는 볼 수 없음
+    match /first/{id} {
+      allow read: if isAdmin() || rater1(id)
+        || (rater2(id) && resource != null && resource.data.get('submitted', false) == true);
+      allow create, update: if isAdmin()
+        || (rater1(id) && (notSubmitted() || todayKst() <= evDay('firstDue')) && evalOk());
+    }
+    // 2차 평가 second/{uid}: 2차 평가자만, 1차 평가가 제출된 뒤에만 작성
+    match /second/{id} {
+      allow read: if isAdmin() || rater2(id);
+      allow create, update: if isAdmin()
+        || (rater2(id) && done('first', id) && (notSubmitted() || todayKst() <= evDay('secondDue')) && evalOk());
     }
     match /agr/{a} {
       allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
