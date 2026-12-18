@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -80,3 +80,13 @@ assert.strictEqual(evalBad({scores:{perf:'95',comp:'80',att:'75'},why:{}}).lengt
 assert.deepStrictEqual(evalBad({scores:{perf:'95',comp:'80',att:'75'},why:{perf:'근거'}}),[]);
 assert.strictEqual(evalBad({scores:{perf:'',comp:'80',att:'101'},why:{}}).length,2);
 console.log('eval ok');
+
+// 최종 점수: 1차 60% + 2차 40%, 2차 평가자가 없으면 1차 100%, 연구소 팀원 PM 80% + 1차 20%
+const W6={perf:60,comp:20,att:20},F=(p,c,a,sub=true)=>({submitted:sub,scores:{perf:p,comp:c,att:a}});
+{const x=finalOf(W6,F('85','80','80'),F('75','70','70'),null,false,false);assert.strictEqual(x.w1,83);assert.strictEqual(x.w2,73);assert.strictEqual(x.fin,79);assert.strictEqual(x.g,'B')}
+{const x=finalOf(W6,F('85','80','80'),null,null,false,true);assert.strictEqual(x.fin,83);assert.strictEqual(x.g,'B+')}          // 2차 없음 → 1차 100%
+{const x=finalOf(W6,F('85','80','80'),F('75','70','70',false),null,false,false);assert.strictEqual(x.fin,null)}           // 2차 미제출 → 아직 없음
+{const x=finalOf(W6,F('85','80','80'),null,null,false,false);assert.strictEqual(x.fin,null)}
+{const x=finalOf(W6,F('70','80','80'),F('70','80','80'),{perf:'90',comp:''},true,false);assert.strictEqual(x.r1.perf,86);assert.strictEqual(x.r1.comp,80);assert.strictEqual(x.r1.att,80)} // 90*.8+70*.2
+{const x=finalOf(W6,F('90','90','50'),null,null,false,true);assert.strictEqual(x.fin,82);assert.strictEqual(x.g,'D+')}      // 60 미만 지표 → D+
+console.log('final ok');
