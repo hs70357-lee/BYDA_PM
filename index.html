@@ -379,7 +379,7 @@ const openFrom=m=>stg(m.k==='div'||m.k==='team'?'s2':'s3').from;
 const writable=m=>!openFrom(m)||today()>=openFrom(m);
 function stTxt(aid){const d=agr[aid],c=lines[aid]?.chain||[];if(!d)return'미작성';if(!d.st||d.st==='draft')return'작성 중';if(d.st==='rejected')return'수정 요청';if(d.st==='done')return'확정';return `컨펌 ${d.step+1}/${c.length} · ${who(c[d.step])}`}
 const stChip=aid=>{const s=agr[aid]?.st;return `<span class="chip ${s==='done'?'ok':s==='rejected'?'no':s==='review'?'on':''}">${esc(stTxt(aid))}</span>`};
-const myTurn=aid=>{const d=agr[aid],x=lines[aid]?.chain?.[d?.step];return d?.st==='review'&&(x===me||(x==='HR'&&admin))};
+const myTurn=aid=>{const d=agr[aid],x=lines[aid]?.chain?.[d?.step];return d?.st==='review'&&(x===me||(x==='HR'&&admin&&lines[aid]?.author!==me))}; // 관리자도 본인 합의서는 경영관리팀 검토를 못 한다
 const inMyChain=aid=>{const c=lines[aid]?.chain||[];return c.includes(me)||(admin&&c.includes('HR'))};
 
 // ───────── 공통 조각 ─────────
@@ -483,7 +483,7 @@ function vAdmin(){const tabs=[['prog','진행 현황'],['acct','계정 관리'],
  return `<div class="sub" role="group" aria-label="관리 메뉴">${tabs.map(([k,l])=>`<button data-act="atab" data-k="${k}" aria-pressed="${aTab===k}">${l}</button>`).join('')}</div>`+(aTab==='prog'?aProg():aTab==='acct'?aAcct():aTab==='org'?aOrg():aCfg())}
 function aProg(){const grp=[['부문 목표합의서',DIVS.map(d=>'d_'+d)],['팀 목표합의서',TEAMS.map(t=>'t_'+t)],['리더 · 개인 목표합의서',roster().map(r=>'p_'+r.id)]];
  const st=(l,ids)=>{const n=ids.length,ok=ids.filter(a=>agr[a]?.st==='done').length;return `<div class="panel stat"><div class="lab">${l} 확정</div><div class="v">${ok}<small> / ${n}</small></div><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div></div>`};
- const wait=allAids().filter(a=>agr[a]?.st==='review'&&lines[a]?.chain?.[agr[a].step]==='HR').length;
+ const wait=allAids().filter(a=>agr[a]?.st==='review'&&lines[a]?.chain?.[agr[a].step]==='HR'&&lines[a]?.author!==me).length;
  return `<div class="stats4">${grp.map(([l,ids])=>st(l.replace(' 목표합의서',''),ids)).join('')}<div class="panel stat"><div class="lab">경영관리팀 검토 대기</div><div class="v">${wait}<small> 건</small></div></div></div>`+
  grp.map(([l,ids],gi)=>`<div class="panel" style="margin-top:16px"><div class="tblhead"><h2>${l}</h2>${gi===0?'<button class="btn ghost sm" data-act="copy">엑셀용 KPI 표 복사</button>':''}</div>${ids.length?`<div class="scroll"><table class="stack"><thead><tr><th>합의서</th><th>작성자</th><th>상태</th><th class="r">항목 수</th><th>마지막 저장</th><th></th></tr></thead><tbody>${ids.map(a=>{const m=meta(a),d=agr[a];return `<tr><td><b>${esc(m.k==='div'?m.dept:m.k==='team'?m.team:nm(m.author))}</b>${m.k==='leader'||m.k==='member'?` <span class="lab">${esc(m.team)} · ${esc(m.kind)}</span>`:''}</td><td>${esc(nm(m.author))}</td><td>${stChip(a)}</td><td class="r">${d?.items?.length||0}</td><td>${d?.at?new Date(d.at).toLocaleDateString('ko'):'-'}</td><td style="white-space:nowrap">${d?`<button class="btn ghost sm" data-act="detail" data-id="${esc(a)}">상세</button>`:''} ${d&&!isOpen(d)?`<button class="btn ghost sm" data-act="reopen" data-id="${esc(a)}">되돌리기</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">대상자 관리에서 임직원을 추가해 주세요.</p>'}</div>`).join('')+
  `<p class="note">‘되돌리기’는 작성자가 다시 고칠 수 있게 수정 요청 상태로 바꿉니다. 7월 중간 조정 때도 이 버튼으로 수정 기회를 줍니다. 경영관리팀 검토 차례인 합의서는 ‘컨펌’ 메뉴에서 처리합니다.</p>`}
