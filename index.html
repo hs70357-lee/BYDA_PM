@@ -284,12 +284,12 @@ const isLab=t=>t==='개발1팀'||t==='개발2팀';
 const isLeadT=t=>t==='팀장'||t==='PM';
 // 성과 · 역량 · 태도 비율과 성과 안의 영역 비율 (BYDA_2027_v6 2 · 3페이지)
 function mixOf(m){const W=isLeadT(m.type)?{perf:70,comp:20,att:10}:{perf:60,comp:20,att:20};
- const parts=m.lab?(m.prod?.length?{proj:80,prod:10,kpi:10}:{proj:80,kpi:20}):(m.team==='경영관리팀'||m.team==='재무팀'?{kpi:60,routine:40}:{kpi:80,routine:20});
+ const parts=m.prod?.length?{kpi:80,prod:10,routine:10}:m.lab?{proj:80,kpi:20}:(m.team==='경영관리팀'||m.team==='재무팀'?{kpi:60,routine:40}:{kpi:80,routine:20});
  return{W,parts}}
 // 전체 평가(100%)에서 이 항목이 차지하는 비중
 const effW=(mix,sec,w)=>Math.round(mix.W.perf*mix.parts[sec]*(num(w)||0)/1000)/10;
 // 영역: [키, 이름, 가중치 하한, 상한]. 팀 · 개인 KPI는 10 ~ 40%, 연구소 프로젝트 · 제품 · 상시업무는 10 ~ 100%
-function secsOf(m){if(!m.lab)return[['kpi','KPI',10,40]];const s=[['proj','프로젝트',10,100]];if(m.prod?.length)s.push(['prod','제품 KPI',10,100]);s.push(['kpi','상시업무 KPI',10,100]);return s}
+function secsOf(m){if(m.prod?.length)return[['kpi','KPI',10,40],['prod','제품 KPI',10,100]];if(!m.lab)return[['kpi','KPI',10,40]];return[['proj','프로젝트',10,100],['kpi','상시업무 KPI',10,100]]}
 const MAXN=5;
 function agrBad(m,d){const e=[];
  for(const[sec,label,lo,hi]of secsOf(m)){const its=d.items.filter(i=>i.sec===sec);
@@ -349,7 +349,7 @@ function meta(aid){const k=aid[0],rest=aid.slice(2);
  if(k==='d')return{aid,k:'div',kind:'부문',title:`${rest} 부문 목표합의서`,author:cfg.div[rest]||null,dept:rest,team:'',lab:false};
  if(k==='t')return{aid,k:'team',kind:'팀',title:`${rest} 팀 목표합의서`,author:cfg.lead[rest]||null,dept:divOf(rest),team:rest,lab:false};
  const r=roster().find(x=>x.id===rest)||{},lead=isLeadT(r.type);
- return{aid,k:lead?'leader':'member',kind:lead?'리더':'개인',title:`${nm(rest)} ${lead?'리더':'개인'} 목표합의서`,author:rest,dept:r.dept||'',team:r.team||'',type:r.type||'팀원',lab:isLab(r.team),prod:isLab(r.team)?(r.prod||[]):[]}}
+ return{aid,k:lead?'leader':'member',kind:lead?'리더':'개인',title:`${nm(rest)} ${lead?'리더':'개인'} 목표합의서`,author:rest,dept:r.dept||'',team:r.team||'',type:r.type||'팀원',lab:isLab(r.team)&&!r.prod?.length,prod:r.prod||[]}} // 제품 담당은 팀과 상관없이 KPI 80 : 제품 10 : 상시 10
 const allAids=()=>[...DIVS.map(d=>'d_'+d),...TEAMS.map(t=>'t_'+t),...roster().map(r=>'p_'+r.id)];
 // 컨펌 라인: 설정은 Top-down, 컨펌은 역순 (개인 → 팀장 → 경영관리팀 검토 → 담당임원 → 대표이사). 작성자 본인 · 중복은 뺀다
 function chainOf(aid){const m=meta(aid),ex=cfg.div[m.dept]||null,ceo=cfg.ceo||null;let c;
@@ -417,7 +417,7 @@ function exHtml(m){const b=[],KH=['연결 (상위 목표)','KPI명','산식','�
  else{const e=EX[m.team];if(!e)return'';
   b.push(`<p class="lab" style="margin-top:12px">이 팀에서 쓸 만한 지표</p><div class="chips">${e.nums.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`);
   if(m.k==='team'){b.push(exT(`${m.team} 팀 KPI 예시`,KH,withTask(e.team)))}
-  else{if(m.lab){b.push(exT('프로젝트 예시',['프로젝트명','기여도','본인 담당 범위','목표','가중치'],EX_PROJ.map(r=>[...r.slice(0,4),r[4]+'%'])));if(m.prod.length)b.push(exT('제품 KPI 예시 (매출 제외 · 원가 · 매뉴얼 · 교육 · 로드맵)',['제품','제품 KPI','산식 · 산출물','목표값','가중치'],EX_PROD.map(r=>[...r.slice(0,4),r[4]+'%'])))}
+  else{if(m.lab)b.push(exT('프로젝트 예시',['프로젝트명','기여도','본인 담당 범위','목표','가중치'],EX_PROJ.map(r=>[...r.slice(0,4),r[4]+'%'])));if(m.prod?.length)b.push(exT('제품 KPI 예시 (매출 제외 · 원가 · 매뉴얼 · 교육 · 로드맵)',['제품','제품 KPI','산식 · 산출물','목표값','가중치'],EX_PROD.map(r=>[...r.slice(0,4),r[4]+'%'])));
    b.push(exT(m.lab?'상시업무 KPI 예시 (팀 KPI 중 1개에 연결)':'개인 KPI 예시 (팀 KPI 중 1개에 연결)',['KPI명','산식','목표값','가중치'],e.me.map(r=>[r[0],r[1],r[2],r[3]+'%'])));
    if(m.k==='leader')b.push(exT('리더 KPI 예시 (팀장 · PM)',['KPI명','산식','목표값','가중치'],EX_LEAD.map(r=>[r[0],r[1],r[2],r[3]+'%'])))}
   b.push(exT('마일스톤 예시',['KPI','월','계획','산출물'],e.ms.map(x=>[e.team[x[0]][1],x[1]+'월',x[2],x[3]])))}
@@ -545,8 +545,8 @@ async function runBulk(){bulk.forEach((r,i)=>r.err=bulkBad(r,i));if(bulk.some(r=
 function pickBox(k,id){return id?`<div class="picked"><span>${esc(nm(id))}</span><button type="button" data-act="unpick" data-k="${esc(k)}" aria-label="선택 해제">✕</button></div>`:`<div class="pick"><input type="search" data-search="${esc(k)}" placeholder="이름으로 검색" autocomplete="off"><div class="hits" id="hits-${esc(k)}"></div></div>`}
 const profOfUser=id=>{const u=(allUsers||[]).find(x=>x.id===id)||{};return{emp:u.emp||'',dept:u.dept||'',dept2:u.dept2||'',team:u.team||'',pos:u.pos||'',type:u.type||'팀원'}};
 const deptTxt=u=>u.dept?[u.dept+(u.dept2?` · 겸 ${u.dept2}`:''),u.team].filter(Boolean).join(' '):'-';
-function aOrg(){rf=rf||{id:null,prod:[]};const ed=roster().some(r=>r.id===rf.id),pf=rf.id?profOfUser(rf.id):null,lab=pf&&isLab(pf.team);
- const mixTxt=r=>{const x=mixOf({type:r.type,team:r.team,lab:isLab(r.team),prod:r.prod});return Object.entries(x.parts).map(([k,v])=>`${{kpi:isLab(r.team)?'상시':'KPI',routine:'상시',proj:'프로젝트',prod:'제품'}[k]} ${v}`).join(' : ')};
+function aOrg(){rf=rf||{id:null,prod:[]};const ed=roster().some(r=>r.id===rf.id),pf=rf.id?profOfUser(rf.id):null,lab=!!pf;
+ const mixTxt=r=>{const lab=isLab(r.team)&&!r.prod?.length,x=mixOf({type:r.type,team:r.team,lab,prod:r.prod});return Object.entries(x.parts).map(([k,v])=>`${{kpi:lab?'상시':'KPI',routine:'상시',proj:'프로젝트',prod:'제품'}[k]} ${v}`).join(' : ')};
  return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>컨펌 라인 · 작성자</h2></div><p class="note" style="margin-top:0">부문 목표합의서는 담당임원, 팀 목표합의서는 팀장이 씁니다. 겸임이면 같은 사람을 넣으세요. 고르면 바로 저장됩니다.</p>
  <div class="form"><div><label>대표이사 (최종 컨펌)</label>${pickBox('ceo',cfg.ceo)}</div></div>
  <h3 style="font-size:16px;margin:18px 0 8px">담당임원 (부문)</h3><div class="form">${DIVS.map(d=>`<div><label>${esc(d)}</label>${pickBox('div:'+d,cfg.div[d])}</div>`).join('')}</div>
@@ -555,8 +555,8 @@ function aOrg(){rf=rf||{id:null,prod:[]};const ed=roster().some(r=>r.id===rf.id)
  <div><label>임직원</label>${pickBox('person',rf.id)}</div>
  <div style="grid-column:span 2"><label>임직원 정보 <span class="lab">계정 관리에서 수정</span></label><p class="note" style="margin:8px 0 0">${pf?(pf.dept?`${esc(pf.dept)} ${esc(pf.team)} · ${esc(pf.pos||'직급 미입력')} · ${esc(pf.type)} → ${isLeadT(pf.type)?'리더':'개인'} 목표합의서`:'부서 · 팀 정보가 없습니다. 계정 관리 → 정보 수정에서 먼저 넣어 주세요.'):'임직원을 고르면 계정 관리에 넣은 정보가 표시됩니다.'}</p></div>
  <div><button class="btn" data-act="addR" ${rf.id?'':'disabled'}>${ed?'수정 저장':'대상자 추가'}</button>${ed?' <button class="btn ghost" data-act="cancelR">취소</button>':''}</div></div>
- ${lab?`<fieldset style="margin-top:14px;border:1px solid var(--line);border-radius:8px"><legend class="lab">제품 담당 (기술연구소 개발1 · 2팀만 · 고르면 프로젝트 : 제품 : 상시 = 8 : 1 : 1)</legend><div class="chips">${PRODUCTS.map(p=>`<label class="chip" style="cursor:pointer"><input type="checkbox" data-prod="${esc(p)}" ${rf.prod.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}</div></fieldset>`:''}</div>
- <div class="panel"><div class="tblhead"><h2>대상자 ${roster().length}명</h2></div>${roster().length?`<div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>부서 · 팀</th><th>직책</th><th>합의서</th><th>성과 구성</th><th>제품 담당</th><th>컨펌 라인</th><th></th></tr></thead><tbody>${roster().map(r=>`<tr><td><b>${esc(nm(r.id))}</b></td><td>${esc(deptTxt(r))}</td><td>${esc(r.type||'팀원')}</td><td>${isLeadT(r.type)?'리더':'개인'}</td><td>${mixTxt(r)}</td><td>${esc((isLab(r.team)?r.prod||[]:[]).join(', ')||'-')}</td><td class="lab">${chainOf('p_'+r.id).map(who).map(esc).join(' → ')||'<span class="warn">미설정</span>'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editR" data-id="${esc(r.id)}">수정</button> <button class="btn ghost sm" data-act="delR" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 등록된 대상자가 없습니다. 위에서 임직원을 검색해 추가해 주세요.</p>'}</div>`}
+ ${lab?`<fieldset style="margin-top:14px;border:1px solid var(--line);border-radius:8px"><legend class="lab">제품 담당 (고르면 KPI : 제품 : 상시 = 8 : 1 : 1)</legend><div class="chips">${PRODUCTS.map(p=>`<label class="chip" style="cursor:pointer"><input type="checkbox" data-prod="${esc(p)}" ${rf.prod.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}</div></fieldset>`:''}</div>
+ <div class="panel"><div class="tblhead"><h2>대상자 ${roster().length}명</h2></div>${roster().length?`<div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>부서 · 팀</th><th>직책</th><th>합의서</th><th>성과 구성</th><th>제품 담당</th><th>컨펌 라인</th><th></th></tr></thead><tbody>${roster().map(r=>`<tr><td><b>${esc(nm(r.id))}</b></td><td>${esc(deptTxt(r))}</td><td>${esc(r.type||'팀원')}</td><td>${isLeadT(r.type)?'리더':'개인'}</td><td>${mixTxt(r)}</td><td>${esc((r.prod||[]).join(', ')||'-')}</td><td class="lab">${chainOf('p_'+r.id).map(who).map(esc).join(' → ')||'<span class="warn">미설정</span>'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editR" data-id="${esc(r.id)}">수정</button> <button class="btn ghost sm" data-act="delR" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 등록된 대상자가 없습니다. 위에서 임직원을 검색해 추가해 주세요.</p>'}</div>`}
 function aCfg(){cfgD=cfgD||clone({title:cfg.title,stages:cfg.stages,metrics:cfg.metrics});const D=(p,v)=>`<input type="text" data-c="${p}" value="${esc(v||'')}" inputmode="numeric" maxlength="10" placeholder="예: 270104" autocomplete="off" data-date aria-label="${p}">`;
  return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>단계별 일정</h2></div><div class="form" style="margin-bottom:12px"><div><label for="c-title">KPI 이름</label><input id="c-title" type="text" data-c="title" value="${esc(cfgD.title)}"></div></div>
  <div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>내용</th><th>시작일</th><th>종료일</th><th>예정 (확정 전)</th></tr></thead><tbody>${cfgD.stages.map((s,i)=>`<tr><td><b>STEP ${i+1}</b> ${esc(s.name)}</td><td class="lab">${esc(s.desc.join(' · '))}</td><td>${D(`stages.${i}.from`,s.from)}</td><td>${D(`stages.${i}.to`,s.to)}</td><td><input type="text" data-c="stages.${i}.plan" value="${esc(s.plan||'')}" maxlength="20" placeholder="예: 2027년 4월 예정" autocomplete="off" aria-label="STEP ${i+1} 예정"></td></tr>`).join('')}</tbody></table></div>
@@ -641,7 +641,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='init'){busy=true;try{await db.doc('config/main').set(clone(DEF));toast('기본 설정으로 KPI를 열었습니다.')}catch(er){toast(errMsg(er))}busy=false}
  else if(a==='unpick'){const k=b.dataset.k;if(k==='person')rf.id=null,rf.prod=[];else orgSet(k,null);render()}
  else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){const ex=roster().find(r=>r.id===id);rf={id,prod:ex?.prod||[]};render()}else orgSet(k,id)}
- else if(a==='addR'){if(!rf.id)return;const pf=profOfUser(rf.id);if(!pf.dept)return toast('계정 관리 → 정보 수정에서 부서 · 팀을 먼저 넣어 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,...pf,prod:isLab(pf.team)?rf.prod:[]});rf=null;setCfg({roster:list},ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
+ else if(a==='addR'){if(!rf.id)return;const pf=profOfUser(rf.id);if(!pf.dept)return toast('계정 관리 → 정보 수정에서 부서 · 팀을 먼저 넣어 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,...pf,prod:rf.prod});rf=null;setCfg({roster:list},ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
  else if(a==='cancelR'){rf=null;render()}
  else if(a==='editA'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;af={...AF0(),...profOfUser(id),dual:!!profOfUser(id).dept2,uid:id,name:u.name||'',id:u.loginId||''};if(!af.dept){af.dept='관리부';af.team='경영관리팀'}render();window.scrollTo({top:0})}
  else if(a==='cancelA'){af=AF0();render()}

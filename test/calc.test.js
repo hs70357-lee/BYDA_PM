@@ -8,11 +8,13 @@ assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:
 assert.deepStrictEqual(mixOf({type:'팀장',team:'재무팀'}),{W:{perf:70,comp:20,att:10},parts:{kpi:60,routine:40}});
 assert.deepStrictEqual(mixOf({type:'팀원',team:'경영관리팀'}).parts,{kpi:60,routine:40});
 assert.deepStrictEqual(mixOf({type:'PM',team:'개발1팀',lab:true,prod:[]}).parts,{proj:80,kpi:20});
-assert.deepStrictEqual(mixOf({type:'팀원',team:'개발2팀',lab:true,prod:['RTU']}).parts,{proj:80,prod:10,kpi:10});
+assert.deepStrictEqual(mixOf({type:'팀원',team:'개발2팀',lab:false,prod:['RTU']}).parts,{kpi:80,prod:10,routine:10});
+assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀',prod:['RTU']}).parts,{kpi:80,prod:10,routine:10});
 // 전체 비중: 팀원 · 영업팀 KPI 가중치 40% → 60 × 80% × 40% = 19.2%
 assert.strictEqual(effW(mixOf({type:'팀원',team:'영업팀'}),'kpi',40),19.2);
 assert.deepStrictEqual(secsOf({lab:false}).map(s=>s[0]),['kpi']);
-assert.deepStrictEqual(secsOf({lab:true,prod:['RTU']}).map(s=>s[0]),['proj','prod','kpi']);
+assert.deepStrictEqual(secsOf({lab:false,prod:['RTU']}).map(s=>s[0]),['kpi','prod']);
+assert.deepStrictEqual(secsOf({lab:true,prod:[]}).map(s=>s[0]),['proj','kpi']);
 assert.strictEqual(MAXN,5);
 
 const it=(id,w,o={})=>({id,sec:'kpi',link:'L',name:'n'+id,formula:'f',target:'t',weight:String(w),...o});
