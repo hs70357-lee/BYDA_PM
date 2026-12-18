@@ -227,6 +227,7 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 .chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mute)}
 .chip.on{border-color:var(--blue);color:var(--blue);font-weight:600}
 .tl{margin-top:12px;font-size:12.5px}.tl th,.tl td{padding:4px 3px;text-align:center;border-bottom:1px solid var(--line)}
+.ck{width:34px;text-align:center}.ck input{width:18px;height:18px;margin:0;vertical-align:middle}.mvw{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mv{display:inline-flex}.mv .btn{min-width:36px;padding-inline:8px}.mv .btn:first-child{border-radius:6px 0 0 6px}.mv .btn+.btn{border-radius:0 6px 6px 0;margin-left:-1px}
 .tl td:first-child,.tl th:first-child{text-align:left;min-width:240px}.tl td{vertical-align:middle}.tl tr.tln td{border-top:0}.tl td:first-child div{color:var(--ink)}
 .tl .tlb{display:block;height:10px;background:var(--blue);margin:0 -3px}.tl .tlb.s{margin-left:2px;border-radius:99px 0 0 99px}.tl .tlb.e{margin-right:2px;border-radius:0 99px 99px 0}.tl .tlb.s.e{border-radius:99px}.tl .q{background:var(--soft)}
 .dot{display:inline-grid;place-items:center;min-width:14px;height:14px;border-radius:99px;background:var(--blue);color:#fff;font-size:10px}
@@ -313,6 +314,9 @@ function agrBad(m,d){const e=[];
  d.ms.forEach((x,i)=>{if(!d.items.some(it=>it.id===x.item))e.push(`마일스톤 ${i+1}: 연결된 항목을 골라 주세요.`);if(num(x.m2)&&num(x.m2)<num(x.m))e.push(`마일스톤 ${i+1}: 종료월이 시작월보다 빠릅니다.`)});
  if((m.k==='member'||m.k==='leader')&&!m.lab&&!trim(d.routine))e.push('상시업무를 적어 주세요.');
  return e}
+// 선택한 줄을 한 칸 위(dir<0) · 아래(dir>0)로 옮긴다. 같은 묶음(ok) 안에서만, 선택한 줄끼리는 순서를 지킨다
+function moveSel(arr,ok,sel,dir){const pos=arr.map((x,i)=>ok(x)?i:-1).filter(i=>i>=0),o=dir<0?pos:pos.slice().reverse();
+ for(let j=1;j<o.length;j++){const a=o[j],b=o[j-1];if(sel.has(arr[a].id)&&!sel.has(arr[b].id))[arr[a],arr[b]]=[arr[b],arr[a]]}return arr}
 // CALC-END
 
 // ───────── 작성 예시 ─────────
@@ -337,6 +341,10 @@ const roster=()=>cfg?.roster||[];
 const nm=id=>id?(names[id]?.name||'이름 미확인'):'미지정';
 const who=x=>x==='HR'?'경영관리팀 검토':x===cfg?.ceo?`대표이사 ${nm(x)}`:Object.values(cfg?.div||{}).includes(x)?`담당임원 ${nm(x)}`:Object.values(cfg?.lead||{}).includes(x)?`팀장 ${nm(x)}`:nm(x);
 const rid=()=>Math.random().toString(36).slice(2,10);
+// 순서 바꾸기용 줄 선택: '합의서|영역(kpi · proj · prod · ms)' -> 선택한 줄 id
+const pick={},pk=(aid,k)=>pick[aid+'|'+k]||(pick[aid+'|'+k]=new Set());
+const ckCell=(aid,k,id,i)=>`<td class="ck"><input type="checkbox" data-pick="${esc(aid)}|${k}" data-id="${esc(id)}" ${pk(aid,k).has(id)?'checked':''} aria-label="${i+1}번 줄 선택"></td>`;
+const mvBtns=(aid,k)=>`<span class="mv"><button type="button" class="btn ghost sm" data-act="mvUp" data-ctx="${esc(aid)}" data-k="${k}" title="선택한 줄을 위로" aria-label="선택한 줄을 위로">▲</button><button type="button" class="btn ghost sm" data-act="mvDn" data-ctx="${esc(aid)}" data-k="${k}" title="선택한 줄을 아래로" aria-label="선택한 줄을 아래로">▼</button></span>`;
 const isOpen=d=>!d||!d.st||d.st==='draft'||d.st==='rejected';
 const today=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'});
 const stg=k=>cfg.stages.find(s=>s.k===k);
@@ -373,7 +381,7 @@ const SECN={kpi:'KPI',proj:'프로젝트',prod:'제품 KPI'};
 const secLabel=(m,sec)=>secsOf(m).find(s=>s[0]===sec)?.[1]||SECN[sec];
 const itemLabel=(m,d,it)=>{const its=d.items.filter(x=>x.sec===it.sec);return `${secLabel(m,it.sec)} ${its.indexOf(it)+1}. ${it.name||'(이름 없음)'}`};
 const blankItem=sec=>({id:rid(),sec,link:'',metric:'',prod:'',name:'',formula:'',data:'',target:'',level:'',role:'',weight:''});
-function fresh(aid){const m=meta(aid),d=clone(agr[aid])||{};d.items=d.items||[];d.ms=d.ms||[];d.routine=d.routine||'';d.log=d.log||[];
+function fresh(aid){const m=meta(aid),d=clone(agr[aid])||{};d.items=d.items||[];d.ms=(d.ms||[]).map(x=>x.id?x:{...x,id:rid()});d.routine=d.routine||'';d.log=d.log||[];
  for(const[sec]of secsOf(m))if(!d.items.some(i=>i.sec===sec))d.items.push(blankItem(sec));return d}
 const cur=aid=>drafts[aid]||fresh(aid),draft=aid=>drafts[aid]||(drafts[aid]=fresh(aid));
 const openFrom=m=>stg(m.k==='div'||m.k==='team'?'s2':'s3').from;
@@ -412,15 +420,15 @@ function secEdit(aid,m,d,sec,label,lo,hi){const exs=sec==='kpi'?exRows(m):[];con
   if(ty==='s')return `<select ${a}>${ph.map(o=>`<option value="${esc(o)}" ${it[f]===o?'selected':''}>${o||'선택'}</option>`).join('')}</select>`;
   if(ty==='w')return `<input type="text" inputmode="numeric" data-num ${a} value="${esc(it[f])}" placeholder="${lo}~${hi}">`;
   return `<input type="text" ${a} value="${esc(it[f])}" placeholder="${esc(ex[f]?'예: '+ex[f]:ph||'')}">`};
- return `<div class="scroll"><table class="ftbl stack kt cr"><thead><tr><th>No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}<th></th></tr></thead><tbody>${its.map(([it,gi],i)=>`<tr><td class="no">${i+1}</td>${cols.map(c=>`<td>${cell(it,gi,c,i)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}<td>${its.length>1?`<button class="btn ghost sm" data-act="delItem" data-ctx="${esc(aid)}" data-id="${gi}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table></div>
- <div class="sumrow"><button class="btn ghost sm" data-act="addItem" data-ctx="${esc(aid)}" data-k="${sec}" ${its.length>=MAXN?'disabled':''}>${esc(label)} 추가 (${its.length}/${MAXN})</button><span>가중치 합계 <b class="${s===100?'':'warn'}">${s}%</b>${mix?` · 성과 안에서 ${mix.parts[sec]}% → 전체 평가의 ${Math.round(mix.W.perf*mix.parts[sec])/100}%`:''}</span></div>`}
+ return `<div class="scroll"><table class="ftbl stack kt cr"><thead><tr><th>No</th><th class="ck"></th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}<th></th></tr></thead><tbody>${its.map(([it,gi],i)=>`<tr><td class="no">${i+1}</td>${ckCell(aid,sec,it.id,i)}${cols.map(c=>`<td>${cell(it,gi,c,i)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}<td>${its.length>1?`<button class="btn ghost sm" data-act="delItem" data-ctx="${esc(aid)}" data-id="${gi}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+ <div class="sumrow"><span class="mvw">${mvBtns(aid,sec)}<button class="btn ghost sm" data-act="addItem" data-ctx="${esc(aid)}" data-k="${sec}" ${its.length>=MAXN?'disabled':''}>${esc(label)} 추가 (${its.length}/${MAXN})</button></span><span>가중치 합계 <b class="${s===100?'':'warn'}">${s}%</b>${mix?` · 성과 안에서 ${mix.parts[sec]}% → 전체 평가의 ${Math.round(mix.W.perf*mix.parts[sec])/100}%`:''}</span></div>`}
 function secRead(aid,m,d,sec){const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.filter(i=>i.sec===sec);
  const val=(it,[f,,ty])=>ty==='link'?`${stratTag(taskOf(m,it))}${esc(linkName(m,it))}${m.k==='div'&&it.metric?`<br><span class="lab">${esc(cfg.metrics.find(x=>x.id===it.metric)?.name||'')}</span>`:''}`:ty==='w'?`${esc(it[f])}%`:esc(it[f]||'-');
  return its.length?`<div class="scroll"><table class="stack"><thead><tr><th>No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}</tr></thead><tbody>${its.map((it,i)=>`<tr><td>${i+1}</td>${cols.map(c=>`<td${c[2]==='w'?' class="r"':''}>${c[0]==='name'?`<b>${val(it,c)}</b>`:val(it,c)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="note">작성된 항목이 없습니다.</p>'}
 const MONTHS=[...Array(12)].map((_,i)=>i+1);
 function msEdit(aid,m,d){const opts=d.items.map(it=>[it.id,itemLabel(m,d,it)]),exs=msEx(m),ex=i=>exs[i%exs.length]||{},mSel=(i,f,v,lab,lo=1)=>`<select data-ctx="${esc(aid)}" data-p="ms.${i}.${f}" aria-label="${lab}"><option value="">${lab}</option>${MONTHS.filter(n=>n>=lo).map(n=>`<option value="${n}" ${+v===n?'selected':''}>${n}월</option>`).join('')}</select>`;
- return `<div class="scroll"><table class="ftbl stack cr"><thead><tr><th>No</th><th>대상 KPI · 항목</th><th>기간 (시작월 ~ 종료월)</th><th>계획 (무엇을 언제까지)</th><th>산출물 · 확인 방법</th><th></th></tr></thead><tbody>${d.ms.map((x,i)=>`<tr><td class="no">${i+1}</td><td><select data-ctx="${esc(aid)}" data-p="ms.${i}.item" aria-label="대상 항목"><option value="">선택</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${x.item===v?'selected':''}>${esc(l)}</option>`).join('')}</select></td><td><div style="display:flex;gap:6px;align-items:center">${mSel(i,'m',x.m,'시작월')}<span>~</span>${mSel(i,'m2',x.m2,'종료월',+x.m||1)}</div></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.plan" value="${esc(x.plan)}" placeholder="${esc(ex(i).plan?'예: '+ex(i).plan:'예: 1분기 계약 3건 확보')}" aria-label="계획"></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.out" value="${esc(x.out)}" placeholder="${esc(ex(i).out?'예: '+ex(i).out:'예: 파이프라인 목록')}" aria-label="산출물"></td><td><button class="btn ghost sm" data-act="delMs" data-ctx="${esc(aid)}" data-id="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>
- <div class="sumrow"><button class="btn ghost sm" data-act="addMs" data-ctx="${esc(aid)}" ${d.ms.length>=40?'disabled':''}>마일스톤 추가</button><span class="lab">분기 점검(4 · 7 · 10월)에 맞춰 넣으면 점검이 쉬워집니다</span></div>${timeline(m,d)}`}
+ return `<div class="scroll"><table class="ftbl stack cr"><thead><tr><th>No</th><th class="ck"></th><th>대상 KPI · 항목</th><th>기간 (시작월 ~ 종료월)</th><th>계획 (무엇을 언제까지)</th><th>산출물 · 확인 방법</th><th></th></tr></thead><tbody>${d.ms.map((x,i)=>`<tr><td class="no">${i+1}</td>${ckCell(aid,'ms',x.id,i)}<td><select data-ctx="${esc(aid)}" data-p="ms.${i}.item" aria-label="대상 항목"><option value="">선택</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${x.item===v?'selected':''}>${esc(l)}</option>`).join('')}</select></td><td><div style="display:flex;gap:6px;align-items:center">${mSel(i,'m',x.m,'시작월')}<span>~</span>${mSel(i,'m2',x.m2,'종료월',+x.m||1)}</div></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.plan" value="${esc(x.plan)}" placeholder="${esc(ex(i).plan?'예: '+ex(i).plan:'예: 1분기 계약 3건 확보')}" aria-label="계획"></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.out" value="${esc(x.out)}" placeholder="${esc(ex(i).out?'예: '+ex(i).out:'예: 파이프라인 목록')}" aria-label="산출물"></td><td><button class="btn ghost sm" data-act="delMs" data-ctx="${esc(aid)}" data-id="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="sumrow"><span class="mvw">${mvBtns(aid,'ms')}<button class="btn ghost sm" data-act="addMs" data-ctx="${esc(aid)}" ${d.ms.length>=40?'disabled':''}>마일스톤 추가</button></span><span class="lab">분기 점검(4 · 7 · 10월)에 맞춰 넣으면 점검이 쉬워집니다</span></div>${timeline(m,d)}`}
 function msRead(m,d){return d.ms.length?`<div class="scroll"><table class="stack"><thead><tr><th>월</th><th>대상</th><th>계획</th><th>산출물 · 확인 방법</th></tr></thead><tbody>${d.ms.slice().sort((a,b)=>a.m-b.m).map(x=>{const it=d.items.find(i=>i.id===x.item);return `<tr><td>${msMon(x)}</td><td>${it?esc(itemLabel(m,d,it)):'-'}</td><td>${esc(x.plan)}</td><td>${esc(x.out)}</td></tr>`}).join('')}</tbody></table></div>${timeline(m,d)}`:'<p class="note">마일스톤이 없습니다.</p>'}
 // 연간 일정: KPI마다 마일스톤 한 줄씩 (계획 + 시작~종료월 막대)
 function timeline(m,d){if(!d.items.length)return'';const q=n=>[4,7,10].includes(n)?'q':'';
@@ -644,6 +652,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='togAdm'){const u=(allUsers||[]).find(x=>x.id===id);if(!u||id===me)return;const on=!admins.has(id);if(on&&u.disabled)return toast('사용 중지된 계정은 관리자로 지정할 수 없습니다.');
   confirmBox(on?'관리자로 지정할까요?':'관리자 권한을 해제할까요?',on?`<p><b>${esc(u.name)}</b> 님(${esc(u.loginId||'')})이 <b>KPI 관리</b> 메뉴를 쓸 수 있게 됩니다: 계정 생성 · 수정 · 삭제, 비밀번호 재설정, 조직 · 일정 설정, 경영관리팀 검토, 다른 사람 관리자 지정까지 모두 할 수 있습니다.</p>`:`<p><b>${esc(u.name)}</b> 님은 다음 로그인부터 일반 직원 화면만 보게 됩니다.</p>`,on?'관리자 지정':'권한 해제',async()=>{try{on?await db.doc('admins/'+id).set({on:'true'}):await db.doc('admins/'+id).delete();toast(on?'관리자로 지정했습니다.':'관리자 권한을 해제했습니다.')}catch(er){toast(errMsg(er))}})}
  else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`<p>${esc(u.name)} 님은 로그인해도 KPI 화면에 들어올 수 없게 됩니다. 작성된 목표합의서는 지워지지 않습니다.</p>`,'사용 중지',go):go()}
+ else if(a==='mvUp'||a==='mvDn'){const d=draft(ctx),k=b.dataset.k,sel=pk(ctx,k);if(!sel.size)return toast('옮길 줄을 먼저 체크해 주세요.');moveSel(k==='ms'?d.ms:d.items,k==='ms'?()=>true:x=>x.sec===k,sel,a==='mvUp'?-1:1);render();stLine()}
  else if(a==='addItem'){const d=draft(ctx);if(d.items.filter(i=>i.sec===b.dataset.k).length<MAXN){d.items.push(blankItem(b.dataset.k));render();stLine()}}
  else if(a==='delItem'){const d=draft(ctx),it=d.items[+id];if(!it)return;d.items.splice(+id,1);d.ms=d.ms.filter(x=>x.item!==it.id);render();stLine()}
  else if(a==='addMs'){const d=draft(ctx);d.ms.push({id:rid(),item:d.items[0]?.id||'',m:'',m2:'',plan:'',out:''});render();stLine()}
@@ -679,7 +688,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
 });
 function orgSet(k,v){const[t,n]=k.split(':');if(t==='ceo')return setCfg({ceo:v},'대표이사를 저장했습니다.');const key=t==='div'?'div':'lead';setCfg({[key]:{...cfg[key],[n]:v}},`${n} ${t==='div'?'담당임원':'팀장'}을 저장했습니다.`)}
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.prod!=null&&rf){const p=t.dataset.prod;rf.prod=t.checked?[...rf.prod,p]:rf.prod.filter(x=>x!==p)}
+ if(t.dataset.pick!=null){const[c,k]=t.dataset.pick.split('|'),sel=pk(c,k);t.checked?sel.add(t.dataset.id):sel.delete(t.dataset.id)}
+ else if(t.dataset.prod!=null&&rf){const p=t.dataset.prod;rf.prod=t.checked?[...rf.prod,p]:rf.prod.filter(x=>x!==p)}
  else if(t.tagName==='SELECT'&&t.dataset.ctx&&t.dataset.p){const dr=draft(t.dataset.ctx);setPath(dr,t.dataset.p,t.value);const mi=t.dataset.p.match(/^ms\.(\d+)\.m$/),x=mi&&dr.ms[+mi[1]];if(x&&+x.m2&&+x.m2<+x.m)x.m2=x.m;render();stLine()} // 시작월을 종료월 뒤로 옮기면 종료월을 시작월에 맞춘다
  else if(t.dataset.b&&t.tagName==='SELECT'){const[i,k]=t.dataset.b.split('.'),r=bulk[+i];r[k]=t.value;r.err='';if(k==='dept')r.team=isExec(r.type)?'':ORG[t.value][0];render()}
  else if(t.dataset.af&&t.type==='checkbox'){af[t.dataset.af]=t.checked;if(!t.checked)af.dept2='';render()}

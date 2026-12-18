@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -45,3 +45,14 @@ const P=it('p',100,{sec:'proj',link:'',role:'주력'}),K=it('k',100);
 assert.deepStrictEqual(agrBad(lab,{items:[P,K],ms:ms(['p','k'])}),[]);
 assert(agrBad(lab,{items:[{...P,role:''},K],ms:ms(['p','k'])}).some(x=>x.includes('기여도')));
 console.log('calc ok');
+
+// 줄 순서 바꾸기: 같은 영역 안에서만, 선택한 줄끼리 순서 유지, 끝에서는 멈춤
+const L=()=>[{id:'a',sec:'kpi'},{id:'p',sec:'proj'},{id:'b',sec:'kpi'},{id:'c',sec:'kpi'},{id:'d',sec:'kpi'}],ids=a=>a.map(x=>x.id).join('');
+const kpi=x=>x.sec==='kpi';
+assert.strictEqual(ids(moveSel(L(),kpi,new Set(['c']),-1)),'apcbd');
+assert.strictEqual(ids(moveSel(L(),kpi,new Set(['b']),-1)),'bpacd');      // 프로젝트 줄은 건너뛴다
+assert.strictEqual(ids(moveSel(L(),kpi,new Set(['a']),-1)),'apbcd');      // 맨 위는 그대로
+assert.strictEqual(ids(moveSel(L(),kpi,new Set(['b','c']),-1)),'bpcad');  // 두 줄 함께
+assert.strictEqual(ids(moveSel(L(),kpi,new Set(['a','b']),1)),'cpabd');
+assert.strictEqual(ids(moveSel(L(),kpi,new Set(['d']),1)),'apbcd');       // 맨 아래는 그대로
+console.log('move ok');
