@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // KPI 관리자: admins/{uid} 문서가 있는 계정 (이메일은 누구나 같은 주소로 가입할 수 있어 기준으로 쓰지 않는다)
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    // 직원: 관리자가 만든 users/{uid} 문서가 있고 사용 중지되지 않은 계정
+    function staff() {
+      return isAdmin() || (request.auth != null && me().get('disabled', false) != true);
+    }
+    function isMe(id) { return staff() && request.auth.uid == id; }
+    // 목표합의서 작성자 · 컨펌 라인: lines/{합의서 id} = {author, chain:[uid 또는 'HR']} (관리자 화면이 자동 저장)
+    function line(a) { return get(/databases/$(database)/documents/lines/$(a)).data; }
+    function hasLine(a) { return exists(/databases/$(database)/documents/lines/$(a)); }
+    function isAuthor(a) { return staff() && hasLine(a) && line(a).get('author', '') == request.auth.uid; }
+    function inChain(a) { return staff() && hasLine(a) && request.auth.uid in line(a).get('chain', []); }
+    // 부문 · 팀 합의서 보기 범위 (index.html의 scope()와 같은 기준)
+    function cfgm() { return get(/databases/$(database)/documents/config/main).data; }
+    function isCeo() { return cfgm().get('ceo', '') == request.auth.uid; }
+    function teamDiv(t) {
+      return {'경영관리팀': '관리부', '경영기획팀': '관리부', '재무팀': '관리부',
+              '영업팀': '사업부', '사업관리팀': '사업부', '사업제안팀': '사업부',
+              '개발1팀': '기술연구소', '개발2팀': '기술연구소', '연구지원팀': '기술연구소',
+              '생산팀': '생산구매부', '구매팀': '생산구매부'}.get(t, '');
+    }
+    function isExecDiv(d) { return cfgm().get('div', {}).get(d, '') == request.auth.uid; }
+    // 내 부문: 주부서 · 부부서(겸직) · 담당임원으로 지정된 부문
+    function myDiv(d) { return d != '' && (me().get('dept', '') == d || me().get('dept2', '') == d || isExecDiv(d)); }
+    // 내 팀: 소속 팀 · 팀장으로 지정된 팀 · 담당임원 부문의 팀 · 임원이면 내 부문의 모든 팀
+    function myTeam(t) {
+      return me().get('team', '') == t || cfgm().get('lead', {}).get(t, '') == request.auth.uid
+        || isExecDiv(teamDiv(t))
+        || (me().get('type', '') in ['임원', '대표이사'] && myDiv(teamDiv(t)));
+    }
+    function canSee(a) {
+      return (a.matches('^d_.*') && myDiv(a[2:a.size()]))
+        || (a.matches('^t_.*') && myTeam(a[2:a.size()]));
+    }
+    // 본인이 고칠 수 있는 상태: 문서가 없거나 작성 중 · 반려
+    function editable() { return resource == null || resource.data.get('st', 'draft') in ['draft', 'rejected']; }
+    // 지금 컨펌 차례인 사람: chain[step] == 나
+    function myTurn(a) {
+      return staff() && resource != null && resource.data.get('st', '') == 'review' && hasLine(a)
+        && line(a).get('chain', []).size() > resource.data.step
+        && line(a).get('chain', [])[resource.data.step] == request.auth.uid;
+    }
+    // 컨펌자는 상태 · 차례 · 이력만 바꾼다 (내용은 못 바꿈)
+    function sameBody() {
+      return request.resource.data.items == resource.data.items && request.resource.data.ms == resource.data.ms
+        && request.resource.data.get('routine', '') == resource.data.get('routine', '');
+    }
+    function nextOk(a) {
+      let s = request.resource.data.get('st', ''); let n = request.resource.data.get('step', -1); let k = resource.data.step;
+      return (s == 'review' && n == k + 1 && n < line(a).get('chain', []).size())
+        || (s == 'rejected' && n == k)
+        || (s == 'done' && n == k && k == line(a).get('chain', []).size() - 1);
+    }
+
+    match /users/{id}  {
+      allow read: if staff() || (request.auth != null && request.auth.uid == id);
+      allow create, update: if isAdmin();
+      // 계정 삭제: 최근 5분 안에 비밀번호로 다시 인증한 관리자만, 본인 계정은 불가
+      allow delete: if isAdmin() && request.auth.uid != id
+        && request.time.toMillis() - request.auth.token.auth_time * 1000 < 300000;
+    }
+    match /admins/{id} {
+      allow read: if request.auth != null && (request.auth.uid == id || isAdmin());
+      allow write: if false;
+    }
+    // config/main = 일정 · 조직(담당임원 · 팀장 · 대표이사) · 대상자 · 전사 목표지표
+    // config/content = 전략 · 목표지표 기본값 · 작성 예시 (직원만 읽기)
+    match /config/{d}  { allow read: if staff(); allow write: if isAdmin(); }
+    match /lines/{id}  { allow read: if staff(); allow write: if isAdmin(); }
+    // 목표합의서 agr/{d_부문 | t_팀 | p_uid}: 작성자 · 컨펌 라인 · 관리자 · 대표이사, 부문 · 팀은 내 부문 · 팀만
+    match /agr/{a} {
+      allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
+      allow write: if isAdmin()
+        || (isAuthor(a) && editable() && request.resource.data.get('st', '') in ['draft', 'review']
+            && request.resource.data.get('step', -1) == 0)
+        || (myTurn(a) && sameBody() && nextOk(a));
+    }
+  }
+}

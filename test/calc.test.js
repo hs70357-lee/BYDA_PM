@@ -1,0 +1,41 @@
+// node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
+const fs=require('fs'),assert=require('assert');
+const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
+const {mixOf,effW,secsOf,agrBad,MAXN}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN}')();
+
+// 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
+assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
+assert.deepStrictEqual(mixOf({type:'팀장',team:'재무팀'}),{W:{perf:70,comp:20,att:10},parts:{kpi:60,routine:40}});
+assert.deepStrictEqual(mixOf({type:'팀원',team:'경영관리팀'}).parts,{kpi:60,routine:40});
+assert.deepStrictEqual(mixOf({type:'PM',team:'개발1팀',lab:true,prod:[]}).parts,{proj:80,kpi:20});
+assert.deepStrictEqual(mixOf({type:'팀원',team:'개발2팀',lab:true,prod:['RTU']}).parts,{proj:80,prod:10,kpi:10});
+// 전체 비중: 팀원 · 영업팀 KPI 가중치 40% → 60 × 80% × 40% = 19.2%
+assert.strictEqual(effW(mixOf({type:'팀원',team:'영업팀'}),'kpi',40),19.2);
+assert.deepStrictEqual(secsOf({lab:false}).map(s=>s[0]),['kpi']);
+assert.deepStrictEqual(secsOf({lab:true,prod:['RTU']}).map(s=>s[0]),['proj','prod','kpi']);
+assert.strictEqual(MAXN,5);
+
+const it=(id,w,o={})=>({id,sec:'kpi',link:'L',name:'n'+id,formula:'f',target:'t',weight:String(w),...o});
+const ms=ids=>ids.map(id=>({item:id,m:'3',plan:'p'}));
+const team={k:'team',lab:false},mem={k:'member',lab:false,type:'팀원',team:'영업팀'};
+// 정상: 30+30+40
+assert.deepStrictEqual(agrBad(team,{items:[it('a',30),it('b',30),it('c',40)],ms:ms(['a','b','c'])}),[]);
+// 6개 → 최대 5개 위반, 가중치 범위 10~40
+const six=['a','b','c','d','e','f'].map(x=>it(x,10));six[0].weight='50';
+const e6=agrBad(team,{items:six,ms:ms(six.map(x=>x.id))});
+assert(e6.some(x=>x.includes('최대 5개')),e6);
+assert(e6.some(x=>x.includes('10 ~ 40%')),e6);
+// 합계 100 아님 · 마일스톤 없음 · 연결 없음
+const e2=agrBad(team,{items:[it('a',30,{link:''}),it('b',30)],ms:ms(['b'])});
+assert(e2.some(x=>x.includes('60%')),e2);
+assert(e2.some(x=>x.includes('KPI 1: 마일스톤')),e2);
+assert(e2.some(x=>x.includes('상위 목표')),e2);
+// 개인은 상시업무 필수
+assert(agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']),routine:''}).some(x=>x.includes('상시업무')));
+assert.deepStrictEqual(agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']),routine:'급여'}),[]);
+// 연구소: 프로젝트(기여도) + 상시업무 KPI, 각 합계 100
+const lab={k:'member',lab:true,prod:[]};
+const P=it('p',100,{sec:'proj',link:'',role:'주력'}),K=it('k',100);
+assert.deepStrictEqual(agrBad(lab,{items:[P,K],ms:ms(['p','k'])}),[]);
+assert(agrBad(lab,{items:[{...P,role:''},K],ms:ms(['p','k'])}).some(x=>x.includes('기여도')));
+console.log('calc ok');
