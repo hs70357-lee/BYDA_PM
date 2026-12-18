@@ -740,7 +740,7 @@ function trySync(){if(admin&&cfg&&linesOk)syncLines()}
 firebase.initializeApp(FB_CONFIG);var started=false;
 // ───────── 첫 로그인 비밀번호 변경 · 자동 로그아웃 ─────────
 // 관리자가 만든 계정(users.mustPw)은 초기 비밀번호를 바꿔야 다른 화면을 쓸 수 있다
-let mustPw=false;
+var mustPw=false; // var: render()가 다른 블록에 있어도 보이게
 function forcePwView(){$('nav[aria-label="화면"]').hidden=true;$('#pwbtn').hidden=true;$('#hero').hidden=true;
  $('#app').innerHTML=`<div class="wrap" style="padding-block:48px"><form id="pwForm" class="card" style="max-width:480px;margin:0 auto"><h2 style="font-size:22px">비밀번호를 바꿔 주세요</h2><p class="note">처음 로그인했습니다. 경영관리팀에서 받은 초기 비밀번호를 본인만 아는 비밀번호로 바꿔야 계속 쓸 수 있습니다.</p><div class="fld"><label for="np1">새 비밀번호 (8자 이상 · 영문 소문자와 숫자 포함)</label><input id="np1" type="password" autocomplete="new-password" required></div><div class="fld"><label for="np2">새 비밀번호 확인</label><input id="np2" type="password" autocomplete="new-password" required></div><button class="btn">변경하고 시작하기</button></form></div>`;$('#np1').focus()}
 // 30분 동안 조작이 없으면 로그아웃(2분 전에 경고), 로그인 12시간이 지나도 다시 로그인
