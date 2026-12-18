@@ -35,6 +35,10 @@ assert(e2.some(x=>x.includes('상위 목표')),e2);
 // 개인은 상시업무 필수
 assert(agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']),routine:''}).some(x=>x.includes('상시업무')));
 assert.deepStrictEqual(agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']),routine:'급여'}),[]);
+// 마일스톤 기간: 종료월이 시작월보다 빠르면 오류, 같거나 늦으면 통과
+const rg=(m2)=>agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']).map(x=>({...x,m:'6',m2})),routine:'급여'});
+assert(rg('3').some(x=>x.includes('종료월')));
+assert.deepStrictEqual(rg('6'),[]);assert.deepStrictEqual(rg('9'),[]);
 // 연구소: 프로젝트(기여도) + 상시업무 KPI, 각 합계 100
 const lab={k:'member',lab:true,prod:[]};
 const P=it('p',100,{sec:'proj',link:'',role:'주력'}),K=it('k',100);

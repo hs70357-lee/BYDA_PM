@@ -302,17 +302,17 @@ function agrBad(m,d){const e=[];
    if(m.k!=='div'&&!trim(it.formula))e.push(`${n}: ${sec==='proj'?'본인 담당 범위':'산식 · 측정 방법'}을 넣어 주세요.`);
    if(!trim(it.target))e.push(`${n}: 목표값을 넣어 주세요.`);
    const w=num(it.weight);if(w==null||w<lo||w>hi)e.push(`${n}: 가중치는 ${lo} ~ ${hi}% 사이로 넣어 주세요.`);
-   if(m.k!=='div'&&!d.ms.some(x=>x.item===it.id&&trim(x.plan)&&num(x.m)))e.push(`${n}: 마일스톤(월 · 계획)을 1개 이상 넣어 주세요.`)});
+   if(m.k!=='div'&&!d.ms.some(x=>x.item===it.id&&trim(x.plan)&&num(x.m)))e.push(`${n}: 마일스톤(시작월 · 계획)을 1개 이상 넣어 주세요.`)});
   const s=wSum(its);if(its.length&&s!==100)e.push(`${label}: 가중치 합계가 ${s}%입니다. 100%로 맞춰 주세요.`)}
- d.ms.forEach((x,i)=>{if(!d.items.some(it=>it.id===x.item))e.push(`마일스톤 ${i+1}: 연결된 항목을 골라 주세요.`)});
+ d.ms.forEach((x,i)=>{if(!d.items.some(it=>it.id===x.item))e.push(`마일스톤 ${i+1}: 연결된 항목을 골라 주세요.`);if(num(x.m2)&&num(x.m2)<num(x.m))e.push(`마일스톤 ${i+1}: 종료월이 시작월보다 빠릅니다.`)});
  if((m.k==='member'||m.k==='leader')&&!m.lab&&!trim(d.routine))e.push('상시업무를 적어 주세요.');
  return e}
 // CALC-END
 
 // ───────── 작성 예시 ─────────
 // 전략 · 전사 목표지표 · 작성 예시는 회사 내부 자료라 공개 페이지(코드)에 두지 않는다. 로그인 뒤 config/content의 json 필드(Firestore는 배열 안 배열을 못 담아 JSON 글자로 저장)에서 읽는다
-let EX_DIV={},EX_DIV_MS=[],EX={},EX_LEAD=[],EX_PROJ=[],EX_PROD=[];
-function setContent(c){({STRAT=[],METRICS0=[],EX_DIV={},EX_DIV_MS=[],EX={},EX_LEAD=[],EX_PROJ=[],EX_PROD=[]}=c||{});TASK=Object.fromEntries(STRAT.flatMap(x=>x.tasks.map(([k,n])=>[k,{name:n,s:x}])));DEF.metrics=METRICS0}
+let EX_DIV={},EX_DIV_MS=[],EX={},EX_LEAD=[],EX_PROJ=[],EX_PROD=[],EX_DATA={};
+function setContent(c){({STRAT=[],METRICS0=[],EX_DIV={},EX_DIV_MS=[],EX={},EX_LEAD=[],EX_PROJ=[],EX_PROD=[],EX_DATA={}}=c||{});TASK=Object.fromEntries(STRAT.flatMap(x=>x.tasks.map(([k,n])=>[k,{name:n,s:x}])));DEF.metrics=METRICS0}
 
 const EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';let showPw=false;
 let db=null,user=null,me=null,admin=false,prof=null,view='mine',aTab='prog',busy=false;
@@ -393,7 +393,10 @@ function linkSel(aid,m,it,gi){const attr=f=>`data-ctx="${esc(aid)}" data-p="item
 // 작성 칸 예시: 줄마다 다른 예시 (본인 → 리더 → 팀 · 부문 예시 순, 같은 이름은 한 번만)
 function exRows(m){const me=t=>EX[t]?.me||[],tm=t=>(EX[t]?.team||[]).map(r=>r.slice(1));
  const rows=m.k==='div'?[...(EX_DIV[m.dept]||[]).map(r=>r.slice(1)),...TEAMS.filter(t=>divOf(t)===m.dept).flatMap(tm)]:m.k==='team'?[...tm(m.team),...me(m.team)]:[...me(m.team),...(m.k==='leader'?EX_LEAD:[]),...tm(m.team)];
- const seen=new Set();return rows.filter(r=>r?.[0]&&!seen.has(r[0])&&seen.add(r[0])).map(r=>({name:r[0],formula:r[1],target:r[2]}))}
+ const seen=new Set();return rows.filter(r=>r?.[0]&&!seen.has(r[0])&&seen.add(r[0])).map(r=>({name:r[0],formula:r[1],target:r[2],data:EX_DATA[r[0]]}))}
+// 마일스톤 예시: 줄마다 다른 계획 · 산출물 (부문은 부문 예시, 그 밖은 팀 예시)
+const msEx=m=>(m.k==='div'?EX_DIV_MS:EX[m.team]?.ms||[]).map(x=>({plan:x[2],out:x[3]}));
+const msMon=x=>{const a=+x.m,b=+x.m2||a;return a?(b>a?`${a}~${b}월`:`${a}월`):'-'};
 // 부문장은 KPI의 큰 틀(연결 · KPI명 · 목표값 · 가중치)만 정하고, 산식 · 측정 데이터 · 난이도는 팀이 정한다
 const colsOf=(m,sec)=>m.k==='div'&&sec==='kpi'?COLS.kpi.filter(c=>!['formula','data','level'].includes(c[0])):COLS[sec];
 function secEdit(aid,m,d,sec,label,lo,hi){const exs=sec==='kpi'?exRows(m):[];const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.map((it,gi)=>[it,gi]).filter(([it])=>it.sec===sec),s=wSum(its.map(x=>x[0]));
@@ -409,11 +412,11 @@ function secRead(aid,m,d,sec){const mix=m.k==='div'||m.k==='team'?null:mixOf(m),
  const val=(it,[f,,ty])=>ty==='link'?`${stratTag(taskOf(m,it))}${esc(linkName(m,it))}${m.k==='div'&&it.metric?`<br><span class="lab">${esc(cfg.metrics.find(x=>x.id===it.metric)?.name||'')}</span>`:''}`:ty==='w'?`${esc(it[f])}%`:esc(it[f]||'-');
  return its.length?`<div class="scroll"><table class="stack"><thead><tr><th>No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}</tr></thead><tbody>${its.map((it,i)=>`<tr><td>${i+1}</td>${cols.map(c=>`<td${c[2]==='w'?' class="r"':''}>${c[0]==='name'?`<b>${val(it,c)}</b>`:val(it,c)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="note">작성된 항목이 없습니다.</p>'}
 const MONTHS=[...Array(12)].map((_,i)=>i+1);
-function msEdit(aid,m,d){const opts=d.items.map(it=>[it.id,itemLabel(m,d,it)]);
- return `<div class="scroll"><table class="ftbl stack cr"><thead><tr><th>No</th><th>대상 KPI · 항목</th><th>월</th><th>계획 (무엇을 언제까지)</th><th>산출물 · 확인 방법</th><th></th></tr></thead><tbody>${d.ms.map((x,i)=>`<tr><td class="no">${i+1}</td><td><select data-ctx="${esc(aid)}" data-p="ms.${i}.item" aria-label="대상 항목"><option value="">선택</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${x.item===v?'selected':''}>${esc(l)}</option>`).join('')}</select></td><td><select data-ctx="${esc(aid)}" data-p="ms.${i}.m" aria-label="월"><option value="">월</option>${MONTHS.map(n=>`<option value="${n}" ${+x.m===n?'selected':''}>${n}월</option>`).join('')}</select></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.plan" value="${esc(x.plan)}" placeholder="예: 1분기 계약 3건 확보" aria-label="계획"></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.out" value="${esc(x.out)}" placeholder="예: 파이프라인 목록" aria-label="산출물"></td><td><button class="btn ghost sm" data-act="delMs" data-ctx="${esc(aid)}" data-id="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>
+function msEdit(aid,m,d){const opts=d.items.map(it=>[it.id,itemLabel(m,d,it)]),exs=msEx(m),ex=i=>exs[i%exs.length]||{},mSel=(i,f,v,lab)=>`<select data-ctx="${esc(aid)}" data-p="ms.${i}.${f}" aria-label="${lab}"><option value="">${lab}</option>${MONTHS.map(n=>`<option value="${n}" ${+v===n?'selected':''}>${n}월</option>`).join('')}</select>`;
+ return `<div class="scroll"><table class="ftbl stack cr"><thead><tr><th>No</th><th>대상 KPI · 항목</th><th>기간 (시작월 ~ 종료월)</th><th>계획 (무엇을 언제까지)</th><th>산출물 · 확인 방법</th><th></th></tr></thead><tbody>${d.ms.map((x,i)=>`<tr><td class="no">${i+1}</td><td><select data-ctx="${esc(aid)}" data-p="ms.${i}.item" aria-label="대상 항목"><option value="">선택</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${x.item===v?'selected':''}>${esc(l)}</option>`).join('')}</select></td><td><div style="display:flex;gap:6px;align-items:center">${mSel(i,'m',x.m,'시작월')}<span>~</span>${mSel(i,'m2',x.m2,'종료월')}</div></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.plan" value="${esc(x.plan)}" placeholder="${esc(ex(i).plan?'예: '+ex(i).plan:'예: 1분기 계약 3건 확보')}" aria-label="계획"></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.out" value="${esc(x.out)}" placeholder="${esc(ex(i).out?'예: '+ex(i).out:'예: 파이프라인 목록')}" aria-label="산출물"></td><td><button class="btn ghost sm" data-act="delMs" data-ctx="${esc(aid)}" data-id="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>
  <div class="sumrow"><button class="btn ghost sm" data-act="addMs" data-ctx="${esc(aid)}" ${d.ms.length>=40?'disabled':''}>마일스톤 추가</button><span class="lab">분기 점검(4 · 7 · 10월)에 맞춰 넣으면 점검이 쉬워집니다</span></div>${timeline(m,d)}`}
-function msRead(m,d){return d.ms.length?`<div class="scroll"><table class="stack"><thead><tr><th>월</th><th>대상</th><th>계획</th><th>산출물 · 확인 방법</th></tr></thead><tbody>${d.ms.slice().sort((a,b)=>a.m-b.m).map(x=>{const it=d.items.find(i=>i.id===x.item);return `<tr><td>${x.m?x.m+'월':'-'}</td><td>${it?esc(itemLabel(m,d,it)):'-'}</td><td>${esc(x.plan)}</td><td>${esc(x.out)}</td></tr>`}).join('')}</tbody></table></div>${timeline(m,d)}`:'<p class="note">마일스톤이 없습니다.</p>'}
-function timeline(m,d){if(!d.items.length)return'';return `<div class="scroll"><table class="tl" aria-label="연간 마일스톤"><thead><tr><th>연간 일정</th>${MONTHS.map(n=>`<th class="${[4,7,10].includes(n)?'q':''}">${n}월</th>`).join('')}</tr></thead><tbody>${d.items.map(it=>`<tr><td>${esc(itemLabel(m,d,it))}</td>${MONTHS.map(n=>{const xs=d.ms.filter(x=>x.item===it.id&&+x.m===n);return `<td class="${[4,7,10].includes(n)?'q':''}">${xs.length?`<span class="dot" title="${esc(xs.map(x=>x.plan).join(' / '))}">${xs.length>1?xs.length:''}</span>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
+function msRead(m,d){return d.ms.length?`<div class="scroll"><table class="stack"><thead><tr><th>월</th><th>대상</th><th>계획</th><th>산출물 · 확인 방법</th></tr></thead><tbody>${d.ms.slice().sort((a,b)=>a.m-b.m).map(x=>{const it=d.items.find(i=>i.id===x.item);return `<tr><td>${msMon(x)}</td><td>${it?esc(itemLabel(m,d,it)):'-'}</td><td>${esc(x.plan)}</td><td>${esc(x.out)}</td></tr>`}).join('')}</tbody></table></div>${timeline(m,d)}`:'<p class="note">마일스톤이 없습니다.</p>'}
+function timeline(m,d){if(!d.items.length)return'';return `<div class="scroll"><table class="tl" aria-label="연간 마일스톤"><thead><tr><th>연간 일정</th>${MONTHS.map(n=>`<th class="${[4,7,10].includes(n)?'q':''}">${n}월</th>`).join('')}</tr></thead><tbody>${d.items.map(it=>`<tr><td>${esc(itemLabel(m,d,it))}</td>${MONTHS.map(n=>{const xs=d.ms.filter(x=>x.item===it.id&&n>=+x.m&&n<=(+x.m2||+x.m));return `<td class="${[4,7,10].includes(n)?'q':''}">${xs.length?`<span class="dot" title="${esc(xs.map(x=>x.plan).join(' / '))}">${xs.length>1?xs.length:''}</span>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
 const exT=(title,head,rows)=>`<p class="lab" style="margin-top:12px">${esc(title)}</p><div class="scroll"><table class="mini"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function exHtml(m){const b=[],KH=['연결 (상위 목표)','KPI명','산식','목표값','가중치'],withTask=rs=>rs.map(r=>[TASK[r[0]]?.name||'',r[1],r[2],r[3],r[4]+'%']);
  if(m.k==='div'){const e=EX_DIV[m.dept];if(e){b.push(exT(`${m.dept} 부문 KPI 예시`,KH.filter(h=>h!=='산식'),withTask(e).map(r=>[r[0],r[1],r[3],r[4]])))}}
@@ -423,7 +426,7 @@ function exHtml(m){const b=[],KH=['연결 (상위 목표)','KPI명','산식','�
   else{if(m.lab)b.push(exT('프로젝트 예시',['프로젝트명','기여도','본인 담당 범위','목표','가중치'],EX_PROJ.map(r=>[...r.slice(0,4),r[4]+'%'])));if(m.prod?.length)b.push(exT('제품 KPI 예시 (매출 제외 · 원가 · 매뉴얼 · 교육 · 로드맵)',['제품','제품 KPI','산식 · 산출물','목표값','가중치'],EX_PROD.map(r=>[...r.slice(0,4),r[4]+'%'])));
    b.push(exT(m.lab?'상시업무 KPI 예시 (팀 KPI 중 1개에 연결)':'개인 KPI 예시 (팀 KPI 중 1개에 연결)',['KPI명','산식','목표값','가중치'],e.me.map(r=>[r[0],r[1],r[2],r[3]+'%'])));
    if(m.k==='leader')b.push(exT('리더 KPI 예시 (팀장 · PM)',['KPI명','산식','목표값','가중치'],EX_LEAD.map(r=>[r[0],r[1],r[2],r[3]+'%'])))}
-  b.push(exT('마일스톤 예시',['KPI','월','계획','산출물'],e.ms.map(x=>[e.team[x[0]][1],x[1]+'월',x[2],x[3]])))}
+  b.push(exT('마일스톤 예시',['KPI','기간','계획','산출물'],e.ms.map(x=>[e.team[x[0]]?.[1]||'',msMon({m:x[1],m2:x[4]}),x[2],x[3]])))}
  return `<details class="ex"><summary>작성 예시 보기 · ${esc(m.k==='div'?m.dept:m.team)}</summary><p class="note">2026 자기평가서 부서별 예시를 2027 전략과제에 맞춰 옮겼습니다. 숫자는 이해를 돕기 위한 가상 값이니 내 합의서에는 내 숫자로 쓰세요.</p>${b.join('')}</details>`}
 const DIV_HINT='<div class="hint"><b>부문 KPI는 큰 틀만 정합니다</b> 핵심과제 연결 · KPI명 · 목표값 · 가중치만 적으면 됩니다. 산식 · 측정 데이터 · 난이도는 팀장이 팀 KPI에서 정합니다.</div>';
 const RULES_HINT='<div class="hint"><b>수정 요청 기준</b> 연결 불명확 · 산식 불명확 · 측정 불가 · 데이터 없음 · 통제 불가. KPI별 목표값은 1개, 가중치는 중요도로만 정하고 난이도는 목표값에 반영합니다.</div>';
@@ -630,7 +633,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`<p>${esc(u.name)} 님은 로그인해도 KPI 화면에 들어올 수 없게 됩니다. 작성된 목표합의서는 지워지지 않습니다.</p>`,'사용 중지',go):go()}
  else if(a==='addItem'){const d=draft(ctx);if(d.items.filter(i=>i.sec===b.dataset.k).length<MAXN){d.items.push(blankItem(b.dataset.k));render();stLine()}}
  else if(a==='delItem'){const d=draft(ctx),it=d.items[+id];if(!it)return;d.items.splice(+id,1);d.ms=d.ms.filter(x=>x.item!==it.id);render();stLine()}
- else if(a==='addMs'){const d=draft(ctx);d.ms.push({id:rid(),item:d.items[0]?.id||'',m:'',plan:'',out:''});render();stLine()}
+ else if(a==='addMs'){const d=draft(ctx);d.ms.push({id:rid(),item:d.items[0]?.id||'',m:'',m2:'',plan:'',out:''});render();stLine()}
  else if(a==='delMs'){const d=draft(ctx);d.ms.splice(+id,1);render();stLine()}
  else if(a==='saveAgr')saveAgr(ctx,false);else if(a==='submitAgr')saveAgr(ctx,true);
  else if(a==='mineSel'){mineSel=id;render();window.scrollTo({top:0})}
