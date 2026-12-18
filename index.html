@@ -295,12 +295,12 @@ const isLab=t=>t==='개발1팀'||t==='개발2팀';
 const isLeadT=t=>t==='팀장'||t==='PM';
 // 성과 · 역량 · 태도 비율과 성과 안의 영역 비율 (BYDA_2027_v6 2 · 3페이지)
 function mixOf(m){const W=isLeadT(m.type)?{perf:70,comp:20,att:10}:{perf:60,comp:20,att:20};
- const parts=m.prod?.length?{kpi:80,prod:10,routine:10}:m.lab?{proj:80,kpi:20}:(m.team==='경영관리팀'||m.team==='재무팀'?{kpi:60,routine:40}:{kpi:80,routine:20});
+ const parts=m.prod?.length?{kpi:80,prod:10,routine:10}:(m.team==='경영관리팀'||m.team==='재무팀'?{kpi:60,routine:40}:{kpi:80,routine:20});
  return{W,parts}}
 // 전체 평가(100%)에서 이 항목이 차지하는 비중
 const effW=(mix,sec,w)=>Math.round(mix.W.perf*mix.parts[sec]*(num(w)||0)/1000)/10;
-// 영역: [키, 이름, 가중치 하한, 상한]. 팀 · 개인 KPI는 10 ~ 40%, 연구소 프로젝트 · 제품 · 상시업무는 10 ~ 100%
-function secsOf(m){if(m.prod?.length)return[['kpi','KPI',10,40],['prod','제품 KPI',10,100]];if(!m.lab)return[['kpi','KPI',10,40]];return[['proj','프로젝트',10,100],['kpi','상시업무 KPI',10,100]]}
+// 영역: [키, 이름, 가중치 하한, 상한]. 팀 · 개인 KPI는 10 ~ 40%, 제품 KPI는 10 ~ 100% (연구소도 KPI + 마일스톤)
+function secsOf(m){if(m.prod?.length)return[['kpi','KPI',10,40],['prod','제품 KPI',10,100]];return[['kpi','KPI',10,40]]}
 const MAXN=5;
 function agrBad(m,d){const e=[];
  for(const[sec,label,lo,hi]of secsOf(m)){const its=d.items.filter(i=>i.sec===sec);
@@ -316,7 +316,7 @@ function agrBad(m,d){const e=[];
    if(m.k!=='div'&&!d.ms.some(x=>x.item===it.id&&trim(x.plan)&&num(x.m)))e.push(`${n}: 마일스톤(시작월 · 계획)을 1개 이상 넣어 주세요.`)});
   const s=wSum(its);if(its.length&&s!==100)e.push(`${label}: 가중치 합계가 ${s}%입니다. 100%로 맞춰 주세요.`)}
  d.ms.forEach((x,i)=>{if(!d.items.some(it=>it.id===x.item))e.push(`마일스톤 ${i+1}: 연결된 항목을 골라 주세요.`);if(num(x.m2)&&num(x.m2)<num(x.m))e.push(`마일스톤 ${i+1}: 종료월이 시작월보다 빠릅니다.`)});
- if((m.k==='member'||m.k==='leader')&&!m.lab&&!trim(d.routine))e.push('상시업무를 적어 주세요.');
+ if((m.k==='member'||m.k==='leader')&&!trim(d.routine))e.push('상시업무를 적어 주세요.');
  return e}
 // 선택한 줄을 한 칸 위(dir<0) · 아래(dir>0)로 옮긴다. 같은 묶음(ok) 안에서만, 선택한 줄끼리는 순서를 지킨다
 function moveSel(arr,ok,sel,dir){const pos=arr.map((x,i)=>ok(x)?i:-1).filter(i=>i>=0),o=dir<0?pos:pos.slice().reverse();
@@ -430,8 +430,8 @@ const inMyChain=aid=>{const c=lines[aid]?.chain||[];return c.includes(me)||(admi
 function schedHtml(){const t=today();return `<div class="sched">${cfg.stages.map((s,i)=>{const now=s.from&&t>=s.from&&t<=(s.to||s.from),past=(s.to||s.from)&&t>(s.to||s.from);return `<div class="${now?'now':past?'past':''}"><b>STEP ${i+1}${now?' · 진행 중':''}</b><span>${esc(s.name)}</span><small>${rng(s)}</small><ul>${s.desc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}).join('')}</div>`}
 function chainHtml(aid){const m=meta(aid),c=lines[aid]?.chain||chainOf(aid),d=agr[aid],st=d?.st;
  return `<div class="chain"><span class="chip">작성 ${esc(nm(m.author))}</span>${c.map((x,i)=>{const done=st==='done'||(st==='review'&&i<d.step),now=st==='review'&&i===d.step;return `<span aria-hidden="true">→</span><span class="chip ${done?'ok':now?'on':''}">${esc(who(x))}${now?' · 대기':''}</span>`}).join('')}</div>`}
-function mixHtml(m){if(m.k==='div'||m.k==='team')return'';const x=mixOf(m),P={kpi:m.lab?'상시업무 KPI':'KPI',routine:'상시업무',proj:'프로젝트',prod:'제품'};
- return `<div class="hint"><b>평가 반영</b> 성과 ${x.W.perf} : 역량 ${x.W.comp} : 태도 ${x.W.att} · 성과 안 = ${Object.entries(x.parts).map(([k,v])=>`${P[k]} ${v}`).join(' : ')}${m.lab?'<br>프로젝트 = 본인 마일스톤 7 : 프로젝트 결과 3 · 기여도(주력 · 부분 · 지원) 반영 · 외부 사유로 연기된 것은 감점하지 않습니다.':''}</div>`}
+function mixHtml(m){if(m.k==='div'||m.k==='team')return'';const x=mixOf(m),P={kpi:'KPI',routine:'상시업무',proj:'프로젝트',prod:'제품'};
+ return `<div class="hint"><b>평가 반영</b> 성과 ${x.W.perf} : 역량 ${x.W.comp} : 태도 ${x.W.att} · 성과 안 = ${Object.entries(x.parts).map(([k,v])=>`${P[k]} ${v}`).join(' : ')}</div>`}
 const COLS={
  kpi:[['link','연결 (상위 목표)','link'],['name','KPI명','t','예: 수주액'],['formula','산식 · 측정 방법','t','예: 계약 체결 금액 합계'],['data','측정 데이터','t','예: 계약 목록'],['target','목표값','t','예: 10억 원'],['level','난이도','s',['','상','중','하']],['weight','가중치(%)','w']],
  proj:[['name','프로젝트명','t','예: ○○시 ITS 구축'],['role','기여도','s',['','주력','부분','지원']],['formula','본인 담당 범위','t','예: 신호 연동 S/W'],['target','목표 (완료 기준)','t','예: 본인 마일스톤 5개 기한 내 완료'],['weight','가중치(%)','w']],
@@ -448,7 +448,7 @@ const msEx=m=>(m.k==='div'?EX_DIV_MS:EX[m.team]?.ms||[]).map(x=>({plan:x[2],out:
 const msMon=x=>{const a=+x.m,b=+x.m2||a;return a?(b>a?`${a}~${b}월`:`${a}월`):'-'};
 // 부문장은 KPI의 큰 틀(연결 · KPI명 · 목표값 · 가중치)만 정하고, 산식 · 측정 데이터 · 난이도는 팀이 정한다
 const colsOf=(m,sec)=>m.k==='div'&&sec==='kpi'?COLS.kpi.filter(c=>!['formula','data','level'].includes(c[0])):COLS[sec];
-function secEdit(aid,m,d,sec,label,lo,hi){const exs=sec==='kpi'?exRows(m):[];const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.map((it,gi)=>[it,gi]).filter(([it])=>it.sec===sec),s=wSum(its.map(x=>x[0]));
+function secEdit(aid,m,d,sec,label,lo,hi){const exs=sec==='kpi'?exRows(m):sec==='prod'?EX_PROD.map(r=>({name:r[1],formula:r[2],target:r[3]})):[];const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.map((it,gi)=>[it,gi]).filter(([it])=>it.sec===sec),s=wSum(its.map(x=>x[0]));
  const cell=(it,gi,[f,lab,ty,ph],i)=>{const ex=exs[i%exs.length]||{};const a=`data-ctx="${esc(aid)}" data-p="items.${gi}.${f}" aria-label="${esc(lab)}"`;
   if(ty==='link')return linkSel(aid,m,it,gi);
   if(ty==='prod')return `<select ${a}><option value="">선택</option>${m.prod.map(p=>`<option ${it.prod===p?'selected':''}>${esc(p)}</option>`).join('')}</select>`;
@@ -477,8 +477,8 @@ function exHtml(m){const b=[],KH=['연결 (상위 목표)','KPI명','산식','�
  else{const e=EX[m.team];if(!e)return'';
   b.push(`<p class="lab" style="margin-top:12px">이 팀에서 쓸 만한 지표</p><div class="chips">${e.nums.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`);
   if(m.k==='team'){b.push(exT(`${m.team} 팀 KPI 예시`,KH,withTask(e.team)))}
-  else{if(m.lab)b.push(exT('프로젝트 예시',['프로젝트명','기여도','본인 담당 범위','목표','가중치'],EX_PROJ.map(r=>[...r.slice(0,4),r[4]+'%'])));if(m.prod?.length)b.push(exT('제품 KPI 예시 (매출 제외 · 원가 · 매뉴얼 · 교육 · 로드맵)',['제품','제품 KPI','산식 · 산출물','목표값','가중치'],EX_PROD.map(r=>[...r.slice(0,4),r[4]+'%'])));
-   b.push(exT(m.lab?'상시업무 KPI 예시 (팀 KPI 중 1개에 연결)':'개인 KPI 예시 (팀 KPI 중 1개에 연결)',['KPI명','산식','목표값','가중치'],e.me.map(r=>[r[0],r[1],r[2],r[3]+'%'])));
+  else{if(m.prod?.length)b.push(exT('제품 KPI 예시 (매출 제외 · 원가 · 매뉴얼 · 교육 · 로드맵)',['제품','제품 KPI','산식 · 산출물','목표값','가중치'],EX_PROD.map(r=>[...r.slice(0,4),r[4]+'%'])));
+   b.push(exT('개인 KPI 예시 (팀 KPI 중 1개에 연결)',['KPI명','산식','목표값','가중치'],e.me.map(r=>[r[0],r[1],r[2],r[3]+'%'])));
    if(m.k==='leader')b.push(exT('리더 KPI 예시 (팀장 · PM)',['KPI명','산식','목표값','가중치'],EX_LEAD.map(r=>[r[0],r[1],r[2],r[3]+'%'])))}
   b.push(exT('마일스톤 예시',['KPI','기간','계획','산출물'],e.ms.map(x=>[e.team[x[0]]?.[1]||'',msMon({m:x[1],m2:x[4]}),x[2],x[3]])))}
  return `<details class="ex"><summary>작성 예시 보기 · ${esc(m.k==='div'?m.dept:m.team)}</summary><p class="note">2026 자기평가서 부서별 예시를 2027 전략과제에 맞춰 옮겼습니다. 숫자는 이해를 돕기 위한 가상 값이니 내 합의서에는 내 숫자로 쓰세요.</p>${b.join('')}</details>`}
@@ -490,13 +490,13 @@ function agrHead(aid){const m=meta(aid),d=agr[aid];return `<div class="panel"><d
 function agrRead(aid){const m=meta(aid),d=fresh(aid);let n=0;const R=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
  return agrHead(aid)+secsOf(m).map(([sec,label])=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)}</h2>${secRead(aid,m,d,sec)}</section>`).join('')+
  (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>연간 목표 계획</small></h2>${msRead(m,d)}</section>`)+
- ((m.k==='member'||m.k==='leader')&&!m.lab?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무</h2><p style="white-space:pre-wrap">${esc(d.routine)||'-'}</p></section>`:'')+
+ ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무</h2><p style="white-space:pre-wrap">${esc(d.routine)||'-'}</p></section>`:'')+
  (d.log.length?`<section class="sec"><h2>진행 이력</h2><table class="mini"><tbody>${d.log.map(l=>`<tr><td>${new Date(l.at).toLocaleString('ko')}</td><td>${esc(nm(l.by))}</td><td>${esc(l.act)}</td><td>${esc(l.msg||'')}</td></tr>`).join('')}</tbody></table></section>`:'')}
 function agrEdit(aid){const m=meta(aid),d=cur(aid);let n=0;const R=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ'],lead=lines[aid]?.chain||chainOf(aid);
  return agrHead(aid)+`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상위 목표 <small>${m.k==='div'?'전사 전략과제':m.k==='team'?'부문 KPI':'팀 KPI'}</small></h2>${parentHtml(m)}</section>`+
  secsOf(m).map(([sec,label,lo,hi],i)=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)} <small>최대 ${MAXN}개 · 가중치 ${lo} ~ ${hi}% · 합계 100%</small></h2>${i===0?(m.k==='div'?DIV_HINT:RULES_HINT)+exHtml(m):''}${secEdit(aid,m,d,sec,label,lo,hi)}</section>`).join('')+
  (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>KPI를 달성하기 위한 연간 목표 계획 · 항목마다 1개 이상</small></h2>${msEdit(aid,m,d)}</section>`)+
- ((m.k==='member'||m.k==='leader')&&!m.lab?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>KPI 외 일상 업무 · 성과의 ${mixOf(m).parts.routine}%</small></h2><textarea class="cr" data-ctx="${esc(aid)}" data-p="routine" placeholder="예: 급여 · 4대보험 신고, 입퇴사 처리, 사내 규정 문의 응대" aria-label="상시업무">${esc(d.routine)}</textarea></section>`:'')+
+ ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>KPI 외 일상 업무 · 성과의 ${mixOf(m).parts.routine}%</small></h2><textarea class="cr" data-ctx="${esc(aid)}" data-p="routine" placeholder="예: 급여 · 4대보험 신고, 입퇴사 처리, 사내 규정 문의 응대" aria-label="상시업무">${esc(d.routine)}</textarea></section>`:'')+
  `<div class="bar"><span class="st">${lead.length?`컨펌 라인: ${lead.map(who).map(esc).join(' → ')}`:'<span class="warn">컨펌 라인이 아직 설정되지 않았습니다 (경영관리팀 문의)</span>'}</span><button class="btn ghost" data-act="saveAgr" data-ctx="${esc(aid)}" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitAgr" data-ctx="${esc(aid)}" ${busy||!lead.length?'disabled':''}>컨펌 요청</button></div>`}
 
 // ───────── 화면 ─────────

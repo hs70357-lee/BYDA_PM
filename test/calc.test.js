@@ -7,14 +7,14 @@ const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,fina
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
 assert.deepStrictEqual(mixOf({type:'팀장',team:'재무팀'}),{W:{perf:70,comp:20,att:10},parts:{kpi:60,routine:40}});
 assert.deepStrictEqual(mixOf({type:'팀원',team:'경영관리팀'}).parts,{kpi:60,routine:40});
-assert.deepStrictEqual(mixOf({type:'PM',team:'개발1팀',lab:true,prod:[]}).parts,{proj:80,kpi:20});
+assert.deepStrictEqual(mixOf({type:'PM',team:'개발1팀',lab:true,prod:[]}).parts,{kpi:80,routine:20}); // 연구소도 KPI 80 : 상시 20
 assert.deepStrictEqual(mixOf({type:'팀원',team:'개발2팀',lab:false,prod:['RTU']}).parts,{kpi:80,prod:10,routine:10});
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀',prod:['RTU']}).parts,{kpi:80,prod:10,routine:10});
 // 전체 비중: 팀원 · 영업팀 KPI 가중치 40% → 60 × 80% × 40% = 19.2%
 assert.strictEqual(effW(mixOf({type:'팀원',team:'영업팀'}),'kpi',40),19.2);
 assert.deepStrictEqual(secsOf({lab:false}).map(s=>s[0]),['kpi']);
 assert.deepStrictEqual(secsOf({lab:false,prod:['RTU']}).map(s=>s[0]),['kpi','prod']);
-assert.deepStrictEqual(secsOf({lab:true,prod:[]}).map(s=>s[0]),['proj','kpi']);
+assert.deepStrictEqual(secsOf({lab:true,prod:[]}).map(s=>s[0]),['kpi']);
 assert.strictEqual(MAXN,5);
 
 const it=(id,w,o={})=>({id,sec:'kpi',link:'L',name:'n'+id,formula:'f',target:'t',weight:String(w),...o});
@@ -39,11 +39,11 @@ assert.deepStrictEqual(agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:m
 const rg=(m2)=>agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']).map(x=>({...x,m:'6',m2})),routine:'급여'});
 assert(rg('3').some(x=>x.includes('종료월')));
 assert.deepStrictEqual(rg('6'),[]);assert.deepStrictEqual(rg('9'),[]);
-// 연구소: 프로젝트(기여도) + 상시업무 KPI, 각 합계 100
+// 연구소: 다른 팀과 같이 KPI + 마일스톤 + 상시업무
 const lab={k:'member',lab:true,prod:[]};
-const P=it('p',100,{sec:'proj',link:'',role:'주력'}),K=it('k',100);
-assert.deepStrictEqual(agrBad(lab,{items:[P,K],ms:ms(['p','k'])}),[]);
-assert(agrBad(lab,{items:[{...P,role:''},K],ms:ms(['p','k'])}).some(x=>x.includes('기여도')));
+assert(agrBad(lab,{items:[],ms:[]}).some(x=>x.startsWith('KPI:')));
+assert(agrBad(lab,{items:[],ms:[]}).some(x=>x.includes('상시업무')));
+assert(!agrBad(lab,{items:[],ms:[]}).some(x=>x.includes('프로젝트')));
 console.log('calc ok');
 
 // 줄 순서 바꾸기: 같은 영역 안에서만, 선택한 줄끼리 순서 유지, 끝에서는 멈춤
