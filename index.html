@@ -349,7 +349,8 @@ const allAids=()=>[...DIVS.map(d=>'d_'+d),...TEAMS.map(t=>'t_'+t),...roster().ma
 function chainOf(aid){const m=meta(aid),ex=cfg.div[m.dept]||null,ceo=cfg.ceo||null;let c;
  if(m.k==='div')c=['HR',ceo];else if(m.k==='team')c=['HR',ex,ceo];
  else c=cfg.lead[m.team]===m.author?['HR',ex,ceo]:[cfg.lead[m.team],'HR',ex,ceo]; // 팀장 본인: 경영관리팀 → 담당임원 → 대표이사
- const out=[];for(const x of c)if(x&&x!==m.author&&!out.includes(x))out.push(x);return out}
+ // 작성자는 빠지지만 대표이사는 본인이 쓴 것도 경영관리팀 검토 뒤 최종 컨펌한다
+ const out=[];for(const x of c)if(x&&(x!==m.author||x===ceo)&&!out.includes(x))out.push(x);return out}
 const parentAid=m=>m.k==='div'?null:m.k==='team'?'d_'+m.dept:'t_'+m.team;
 const parentItems=m=>m.k==='div'?[]:(agr[parentAid(m)]?.items||[]).filter(i=>i.sec==='kpi');
 function linkName(m,it){if(it.sec!=='kpi')return'';if(m.k==='div')return TASK[it.link]?.name||'-';const p=parentItems(m).find(x=>x.id===it.link);return p?p.name:'-'}
