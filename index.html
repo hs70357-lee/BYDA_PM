@@ -87,7 +87,7 @@ nav a[hidden]{display:none}
 
 main{padding:clamp(20px,3vw,40px) 0 72px;min-height:60vh}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgb(2 34 65/.05);padding:clamp(16px,2.4vw,28px)}
-.panel+.panel,.panel+.sec,.sec+.sec,.sec+.panel{margin-top:16px}
+.panel+.panel,.panel+.sec,.sec+.sec,.sec+.panel,.vmv+.sec{margin-top:16px}
 .lab{font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 .nm{font-size:clamp(26px,3.4vw,34px);margin:4px 0 12px;color:var(--navy)}
@@ -390,17 +390,20 @@ const COLS={
 function linkSel(aid,m,it,gi){const attr=f=>`data-ctx="${esc(aid)}" data-p="items.${gi}.${f}"`;
  if(m.k==='div')return `<select ${attr('link')} aria-label="전략 핵심과제"><option value="">핵심과제 선택</option>${STRAT.map(s=>`<optgroup label="${esc(s.name)}">${s.tasks.map(([k,n])=>`<option value="${esc(k)}" ${it.link===k?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`;
  const ps=parentItems(m);return `<select ${attr('link')} aria-label="상위 KPI"><option value="">${ps.length?'상위 KPI 선택':'상위 합의서 없음'}</option>${ps.map((p,i)=>`<option value="${esc(p.id)}" ${it.link===p.id?'selected':''}>${i+1}. ${esc(p.name)}</option>`).join('')}</select>`}
-function exFirst(m){const r=m.k==='div'?EX_DIV[m.dept]?.[0]?.slice(1):m.k==='team'?EX[m.team]?.team?.[0]?.slice(1):EX[m.team]?.me?.[0];return r?{name:r[0],formula:r[1],target:r[2]}:{}}
+// 작성 칸 예시: 줄마다 다른 예시 (본인 → 리더 → 팀 · 부문 예시 순, 같은 이름은 한 번만)
+function exRows(m){const me=t=>EX[t]?.me||[],tm=t=>(EX[t]?.team||[]).map(r=>r.slice(1));
+ const rows=m.k==='div'?[...(EX_DIV[m.dept]||[]).map(r=>r.slice(1)),...TEAMS.filter(t=>divOf(t)===m.dept).flatMap(tm)]:m.k==='team'?[...tm(m.team),...me(m.team)]:[...me(m.team),...(m.k==='leader'?EX_LEAD:[]),...tm(m.team)];
+ const seen=new Set();return rows.filter(r=>r?.[0]&&!seen.has(r[0])&&seen.add(r[0])).map(r=>({name:r[0],formula:r[1],target:r[2]}))}
 // 부문장은 KPI의 큰 틀(연결 · KPI명 · 목표값 · 가중치)만 정하고, 산식 · 측정 데이터 · 난이도는 팀이 정한다
 const colsOf=(m,sec)=>m.k==='div'&&sec==='kpi'?COLS.kpi.filter(c=>!['formula','data','level'].includes(c[0])):COLS[sec];
-function secEdit(aid,m,d,sec,label,lo,hi){const ex=sec==='kpi'?exFirst(m):{};const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.map((it,gi)=>[it,gi]).filter(([it])=>it.sec===sec),s=wSum(its.map(x=>x[0]));
- const cell=(it,gi,[f,lab,ty,ph])=>{const a=`data-ctx="${esc(aid)}" data-p="items.${gi}.${f}" aria-label="${esc(lab)}"`;
+function secEdit(aid,m,d,sec,label,lo,hi){const exs=sec==='kpi'?exRows(m):[];const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.map((it,gi)=>[it,gi]).filter(([it])=>it.sec===sec),s=wSum(its.map(x=>x[0]));
+ const cell=(it,gi,[f,lab,ty,ph],i)=>{const ex=exs[i%exs.length]||{};const a=`data-ctx="${esc(aid)}" data-p="items.${gi}.${f}" aria-label="${esc(lab)}"`;
   if(ty==='link')return linkSel(aid,m,it,gi);
   if(ty==='prod')return `<select ${a}><option value="">선택</option>${m.prod.map(p=>`<option ${it.prod===p?'selected':''}>${esc(p)}</option>`).join('')}</select>`;
   if(ty==='s')return `<select ${a}>${ph.map(o=>`<option value="${esc(o)}" ${it[f]===o?'selected':''}>${o||'선택'}</option>`).join('')}</select>`;
   if(ty==='w')return `<input type="text" inputmode="numeric" data-num ${a} value="${esc(it[f])}" placeholder="${lo}~${hi}">`;
   return `<input type="text" ${a} value="${esc(it[f])}" placeholder="${esc(ex[f]?'예: '+ex[f]:ph||'')}">`};
- return `<div class="scroll"><table class="ftbl stack kt cr"><thead><tr><th>No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}<th></th></tr></thead><tbody>${its.map(([it,gi],i)=>`<tr><td class="no">${i+1}</td>${cols.map(c=>`<td>${cell(it,gi,c)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}<td>${its.length>1?`<button class="btn ghost sm" data-act="delItem" data-ctx="${esc(aid)}" data-id="${gi}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+ return `<div class="scroll"><table class="ftbl stack kt cr"><thead><tr><th>No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}<th></th></tr></thead><tbody>${its.map(([it,gi],i)=>`<tr><td class="no">${i+1}</td>${cols.map(c=>`<td>${cell(it,gi,c,i)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}<td>${its.length>1?`<button class="btn ghost sm" data-act="delItem" data-ctx="${esc(aid)}" data-id="${gi}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table></div>
  <div class="sumrow"><button class="btn ghost sm" data-act="addItem" data-ctx="${esc(aid)}" data-k="${sec}" ${its.length>=MAXN?'disabled':''}>${esc(label)} 추가 (${its.length}/${MAXN})</button><span>가중치 합계 <b class="${s===100?'':'warn'}">${s}%</b>${mix?` · 성과 안에서 ${mix.parts[sec]}% → 전체 평가의 ${Math.round(mix.W.perf*mix.parts[sec])/100}%`:''}</span></div>`}
 function secRead(aid,m,d,sec){const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.filter(i=>i.sec===sec);
  const val=(it,[f,,ty])=>ty==='link'?`${stratTag(taskOf(m,it))}${esc(linkName(m,it))}${m.k==='div'&&it.metric?`<br><span class="lab">${esc(cfg.metrics.find(x=>x.id===it.metric)?.name||'')}</span>`:''}`:ty==='w'?`${esc(it[f])}%`:esc(it[f]||'-');
@@ -445,7 +448,7 @@ function vStrategy(){return `<div class="vmv"><div class="panel vis"><div class=
  <section class="sec"><h2>2027 KPI 운영 일정</h2>${schedHtml()}</section>
  <section class="sec"><h2>4대 전략과 핵심과제</h2><div class="g2" style="margin-top:12px">${STRAT.map((s,i)=>`<div class="card"><div class="lab">0${i+1} ${esc(s.en)}</div><h3>${esc(s.name)}</h3><p class="note" style="margin:0 0 6px">${esc(s.desc)}</p><ul style="margin:0;padding-left:18px">${s.tasks.map(t=>`<li>${esc(t[1])}</li>`).join('')}</ul></div>`).join('')}</div></section>
  <section class="sec"><h2>전사 목표지표 <small>2027 목표는 확정되면 채워집니다</small></h2><div class="scroll"><table class="stack"><thead><tr><th>전략</th><th>지표</th><th class="r">2025 실적</th><th class="r">2026 실적(전망)</th><th class="r">2027 목표</th><th>산식 · 비고</th></tr></thead><tbody>${cfg.metrics.map(x=>`<tr><td>${esc(STRAT.find(s=>s.k===x.s)?.name)}</td><td><b>${esc(x.name)}</b></td><td class="r">${esc(x.y25||'-')}</td><td class="r">${esc(x.y26||'-')}</td><td class="r">${x.y27?esc(x.y27):'<span class="lab">미정</span>'}</td><td>${esc(x.formula)}</td></tr>`).join('')}</tbody></table></div></section>
- <section class="sec"><h2>운영 원칙</h2><div class="g2" style="margin-top:12px">${[['평가 반영','성과 : 역량 : 태도 = 팀원 6 : 2 : 2 · 리더 7 : 2 : 1. KPI : 상시업무 = 8 : 2 (경영관리팀 · 재무팀 6 : 4)'],['KPI 수','팀 · 개인 KPI 최대 5개 · KPI별 가중치 10 ~ 40% · 전략과제 · 핵심과제 연결 필수'],['목표 수준','KPI별 목표값 1개 · 결과는 초과 · 달성 · 미달로 판정 (% 입력)'],['컨펌 체계','설정은 Top-down, 컨펌은 역순. 개인 → 팀장 → 담당임원 → 대표이사 · 경영관리팀은 검토 단계'],['난이도','1월에 판정하고 평가 때는 바꾸지 않음 · 난이도는 목표값에 반영'],['기술연구소','프로젝트 80% (본인 마일스톤 7 : 결과 3) + 상시업무 20%. 제품 담당자는 프로젝트 : 제품 : 상시 = 8 : 1 : 1']].map(([h,p])=>`<div class="card"><h3>${h}</h3><p class="note" style="margin:0">${p}</p></div>`).join('')}</div></section>`}
+ <section class="sec"><h2>운영 원칙</h2><div class="g2" style="margin-top:12px">${[['평가 반영','성과 : 역량 : 태도 = 팀원 6 : 2 : 2 · 리더 7 : 2 : 1. KPI : 상시업무 = 8 : 2 (경영관리팀 · 재무팀 6 : 4)'],['KPI 설정','팀 · 개인 KPI 최대 5개 · KPI별 가중치 10 ~ 40% · 전략과제 · 핵심과제 연결 필수'],['목표 수준','KPI별 목표값 1개 · 결과는 초과 · 달성 · 미달로 판정 (% 입력)'],['컨펌 체계','설정은 Top-down, 컨펌은 역순. 개인 → 팀장 → 담당임원 → 대표이사 · 경영관리팀은 검토 단계'],['난이도','1월에 판정하고 평가 때는 바꾸지 않음 · 난이도는 목표값에 반영'],['기술연구소','프로젝트 80% (본인 마일스톤 7 : 결과 3) + 상시업무 20%. 제품 담당자는 프로젝트 : 제품 : 상시 = 8 : 1 : 1']].map(([h,p])=>`<div class="card"><h3>${h}</h3><p class="note" style="margin:0">${p}</p></div>`).join('')}</div></section>`}
 function vMine(){const mine=allAids().filter(a=>meta(a).author===me);
  if(!mine.length)return empty('작성할 목표합의서가 없습니다','담당임원 · 팀장으로 지정되었거나 KPI 대상자로 등록되면 이 화면에서 목표합의서를 작성합니다.');
  if(!mine.includes(mineSel))mineSel=mine[0];const aid=mineSel,m=meta(aid),d=agr[aid];
