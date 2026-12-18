@@ -62,6 +62,10 @@ service cloud.firestore {
     match /users/{id}  {
       allow read: if staff() || (request.auth != null && request.auth.uid == id);
       allow create, update: if isAdmin();
+      // 본인은 첫 로그인 비밀번호 변경 표시(mustPw)만 끌 수 있다
+      allow update: if request.auth != null && request.auth.uid == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustPw'])
+        && request.resource.data.mustPw == false;
       // 계정 삭제: 최근 5분 안에 비밀번호로 다시 인증한 관리자만, 본인 계정은 불가
       allow delete: if isAdmin() && request.auth.uid != id
         && request.time.toMillis() - request.auth.token.auth_time * 1000 < 300000;
