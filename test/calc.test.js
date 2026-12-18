@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN,moveSel}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -56,3 +56,15 @@ assert.strictEqual(ids(moveSel(L(),kpi,new Set(['b','c']),-1)),'bpcad');  // 두
 assert.strictEqual(ids(moveSel(L(),kpi,new Set(['a','b']),1)),'cpabd');
 assert.strictEqual(ids(moveSel(L(),kpi,new Set(['d']),1)),'apbcd');       // 맨 아래는 그대로
 console.log('move ok');
+
+// 자기평가 제출 검사
+const S=()=>({kres:{a:{result:'34억',share:'60'}},routine:'급여 12회',extra:[],attach:[],comp:{expert:'사례',second:''},att:[{trait:'상호협력',text:'사례'},{trait:'',text:''},{trait:'',text:''}],regret:'r',nextGoal:'g',selfScore:{perf:'80',comp:'75',att:'90'},selfWhy:{}});
+const IT=[{id:'a',name:'수주액'}];
+assert.deepStrictEqual(selfBad(S(),IT,true),[]);
+{const d=S();d.kres.a.result='';assert.ok(selfBad(d,IT,true).some(e=>e.includes('결과')))}
+{const d=S();d.routine='';assert.ok(selfBad(d,IT,true).length===1);assert.deepStrictEqual(selfBad(d,IT,false),[])}
+{const d=S();d.selfScore.att='101';assert.ok(selfBad(d,IT,true)[0].includes('태도'))}
+{const d=S();d.att[1].text='x';assert.ok(selfBad(d,IT,true)[0].includes('인재상'))}
+{const d=S();d.extra=[{goal:'g',result:'',share:''}];assert.ok(selfBad(d,IT,true)[0].includes('추가 성과 1'))}
+{const d=S();d.kres={};assert.ok(selfBad(d,[],true).some(e=>e.includes('1개 이상')))}
+console.log('self ok');

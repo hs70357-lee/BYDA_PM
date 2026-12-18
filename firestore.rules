@@ -82,6 +82,25 @@ service cloud.firestore {
     match /config/{d}  { allow read: if staff(); allow write: if isAdmin(); }
     match /lines/{id}  { allow read: if staff(); allow write: if isAdmin(); }
     // 목표합의서 agr/{d_부문 | t_팀 | p_uid}: 작성자 · 컨펌 라인 · 관리자 · 대표이사, 부문 · 팀은 내 부문 · 팀만
+    // 연말 평가 일정 (config/main.evd, '2028-01-14' 형식) → 20280114, 비어 있으면 0
+    function evDay(k) { let v = cfgm().get('evd', {}).get(k, ''); return v == '' ? 0 : int(v.replace('-', '')); }
+    function todayKst() { let t = request.time + duration.value(9, 'h'); return t.year() * 10000 + t.month() * 100 + t.day(); }
+    function notSubmitted() { return resource == null || resource.data.get('submitted', false) != true; }
+    function score(v, need) { return v is string && ((v == '' && !need) || (v.matches('^[0-9]{1,3}$') && int(v) <= 100)); }
+    // 자기평가 문서 모양: 정해진 칸만, 자기 점수는 0 ~ 100 정수 (제출할 때는 세 칸 모두)
+    function selfOk() {
+      let d = request.resource.data; let s = d.get('selfScore', {}); let need = d.get('submitted', false) == true;
+      return d.keys().hasOnly(['kres', 'routine', 'extra', 'attach', 'comp', 'att', 'regret', 'nextGoal', 'selfScore', 'selfWhy', 'snap', 'submitted', 'submittedAt', 'at'])
+        && s is map && s.keys().hasOnly(['perf', 'comp', 'att'])
+        && score(s.get('perf', ''), need) && score(s.get('comp', ''), need) && score(s.get('att', ''), need);
+    }
+    // 자기평가 self/{uid}: 본인은 제출 전 또는 마감일까지 수정, 평가자(개인 합의서 컨펌 라인)는 제출된 것만 읽기
+    match /self/{id} {
+      allow read: if isAdmin() || isMe(id)
+        || (inChain('p_' + id) && resource != null && resource.data.get('submitted', false) == true);
+      allow create, update: if isAdmin()
+        || (isMe(id) && (notSubmitted() || todayKst() <= evDay('selfDue')) && selfOk());
+    }
     match /agr/{a} {
       allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
       allow write: if isAdmin()
