@@ -228,7 +228,7 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 .chip.on{border-color:var(--blue);color:var(--blue);font-weight:600}
 .tl{margin-top:12px;font-size:12.5px}.tl th,.tl td{padding:4px 3px;text-align:center;border-bottom:1px solid var(--line)}
 .tl td:first-child,.tl th:first-child{text-align:left;min-width:240px}.tl td{vertical-align:middle}.tl tr.tln td{border-top:0}.tl td:first-child div{color:var(--ink)}
-.tl .bar{display:block;height:10px;background:var(--blue);margin:0 -3px}.tl .bar.s{margin-left:2px;border-radius:99px 0 0 99px}.tl .bar.e{margin-right:2px;border-radius:0 99px 99px 0}.tl .bar.s.e{border-radius:99px}.tl .q{background:var(--soft)}
+.tl .tlb{display:block;height:10px;background:var(--blue);margin:0 -3px}.tl .tlb.s{margin-left:2px;border-radius:99px 0 0 99px}.tl .tlb.e{margin-right:2px;border-radius:0 99px 99px 0}.tl .tlb.s.e{border-radius:99px}.tl .q{background:var(--soft)}
 .dot{display:inline-grid;place-items:center;min-width:14px;height:14px;border-radius:99px;background:var(--blue);color:#fff;font-size:10px}
 </style>
 </head>
@@ -322,7 +322,7 @@ function setContent(c){({STRAT=[],METRICS0=[],EX_DIV={},EX_DIV_MS=[],EX={},EX_LE
 
 const EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';let showPw=false;
 let db=null,user=null,me=null,admin=false,prof=null,view='mine',aTab='prog',busy=false;
-let cfg=null,cfgOk=false,agr={},names={},lines={},linesOk=false,syncing=false,allUsers=null;
+let cfg=null,cfgOk=false,agr={},names={},lines={},linesOk=false,syncing=false,allUsers=null,admins=new Set();
 function AF0(){return{uid:null,name:'',id:'',pw:'',emp:'',dept:'관리부',dual:false,dept2:'',team:'경영관리팀',pos:'',type:'팀원'}}
 const isExec=t=>t==='임원'||t==='대표이사';
 let uq='',uN=10,drafts={},sel=null,mineSel=null,cfgD=null,rf=null,af=AF0(),bulk=[],bulkPw='';
@@ -426,7 +426,7 @@ function msRead(m,d){return d.ms.length?`<div class="scroll"><table class="stack
 function timeline(m,d){if(!d.items.length)return'';const q=n=>[4,7,10].includes(n)?'q':'';
  const rows=d.items.flatMap(it=>{const lab=esc(itemLabel(m,d,it)),xs=d.ms.filter(x=>x.item===it.id&&+x.m).sort((a,b)=>a.m-b.m);
   if(!xs.length)return[`<tr><td><b>${lab}</b><div class="lab">마일스톤 없음</div></td>${MONTHS.map(n=>`<td class="${q(n)}"></td>`).join('')}</tr>`];
-  return xs.map((x,j)=>{const a=+x.m,b=Math.max(+x.m2||a,a);return `<tr class="${j?'tln':''}"><td>${j?'':`<b>${lab}</b>`}<div>${x.plan?esc(x.plan):'<span class="lab">(계획 미입력)</span>'}</div></td>${MONTHS.map(n=>`<td class="${q(n)}">${n>=a&&n<=b?`<span class="bar${n===a?' s':''}${n===b?' e':''}" title="${esc(x.plan)}"></span>`:''}</td>`).join('')}</tr>`})});
+  return xs.map((x,j)=>{const a=+x.m,b=Math.max(+x.m2||a,a);return `<tr class="${j?'tln':''}"><td>${j?'':`<b>${lab}</b>`}<div>${x.plan?esc(x.plan):'<span class="lab">(계획 미입력)</span>'}</div></td>${MONTHS.map(n=>`<td class="${q(n)}">${n>=a&&n<=b?`<span class="tlb${n===a?' s':''}${n===b?' e':''}" title="${esc(x.plan)}"></span>`:''}</td>`).join('')}</tr>`})});
  return `<div class="scroll"><table class="tl" aria-label="연간 마일스톤"><thead><tr><th>KPI · 계획</th>${MONTHS.map(n=>`<th class="${q(n)}">${n}월</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 const exT=(title,head,rows)=>`<p class="lab" style="margin-top:12px">${esc(title)}</p><div class="scroll"><table class="mini"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function exHtml(m){const b=[],KH=['연결 (상위 목표)','KPI명','산식','목표값','가중치'],withTask=rs=>rs.map(r=>[TASK[r[0]]?.name||'',r[1],r[2],r[3],r[4]+'%']);
@@ -504,7 +504,7 @@ function profFields(o){const opt=(list,v)=>(v&&!list.includes(v)?[v,...list]:lis
  <div><label for="a-type">직책</label><select id="a-type" data-af="type">${opt(TYPES,o.type)}</select></div>`}
 // 계정 목록: 이름 · 사번 · ID로 찾고 한 번에 uN개까지 보여 준다
 function acctRows(us){const q=uq.trim().toLowerCase(),hit=q?us.filter(u=>[u.name,u.emp,u.loginId].some(x=>String(x||'').toLowerCase().includes(q))):us,show=hit.slice(0,uN);
- return hit.length?`<p class="note" style="margin:0 0 8px">${q?`검색 결과 ${hit.length}개 · `:''}${show.length}개 표시${hit.length>show.length?` (전체 ${hit.length}개 중)`:''}</p><div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>사번</th><th>로그인 ID</th><th>부서 · 팀</th><th>직급</th><th>직책</th><th>상태</th><th></th></tr></thead><tbody>${show.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.emp||'-')}</td><td>${esc(u.loginId||'')}</td><td>${esc(deptTxt(u))}</td><td>${esc(u.pos||'-')}</td><td>${esc(u.type||'-')}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editA" data-id="${esc(u.id)}">정보 수정</button> ${u.id===me?'<span class="lab">현재 로그인한 계정</span>':`<button class="btn ghost sm" data-act="resetPw" data-id="${esc(u.id)}">비밀번호 재설정</button> <button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button> <button class="btn ghost sm warn-t" data-act="delAcct" data-id="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">찾는 계정이 없습니다.</p>'}
+ return hit.length?`<p class="note" style="margin:0 0 8px">${q?`검색 결과 ${hit.length}개 · `:''}${show.length}개 표시${hit.length>show.length?` (전체 ${hit.length}개 중)`:''}</p><div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>사번</th><th>로그인 ID</th><th>부서 · 팀</th><th>직급</th><th>직책</th><th>상태</th><th></th></tr></thead><tbody>${show.map(u=>`<tr><td><b>${esc(u.name)}</b>${admins.has(u.id)?' <span class="tag">관리자</span>':''}</td><td>${esc(u.emp||'-')}</td><td>${esc(u.loginId||'')}</td><td>${esc(deptTxt(u))}</td><td>${esc(u.pos||'-')}</td><td>${esc(u.type||'-')}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editA" data-id="${esc(u.id)}">정보 수정</button> ${u.id===me?'<span class="lab">현재 로그인한 계정</span>':`<button class="btn ghost sm" data-act="resetPw" data-id="${esc(u.id)}">비밀번호 재설정</button> <button class="btn ghost sm" data-act="togAdm" data-id="${esc(u.id)}">${admins.has(u.id)?'관리자 해제':'관리자 지정'}</button> <button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button> <button class="btn ghost sm warn-t" data-act="delAcct" data-id="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">찾는 계정이 없습니다.</p>'}
 const acctUs=()=>(allUsers||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
 function aAcct(){const us=acctUs(),ed=!!af.uid;
  return `<form class="panel" id="acctForm" style="margin-bottom:16px"><div class="tblhead"><h2>${ed?'임직원 정보 수정':'계정 생성'}</h2></div><div class="form">
@@ -515,7 +515,7 @@ function aAcct(){const us=acctUs(),ed=!!af.uid;
  <div><button class="btn" ${busy?'disabled':''}>${ed?'정보 저장':'계정 생성'}</button>${ed?' <button type="button" class="btn ghost" data-act="cancelA">취소</button>':''}</div></div>
  <p class="note">직책이 <b>팀장 · PM</b>이면 리더 목표합의서(성과 70 : 역량 20 : 태도 10), 그 외는 개인 목표합의서(60 : 20 : 20)를 씁니다. ID는 영문 소문자 · 숫자 · . _ - 로 2 ~ 30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달해 주세요.</p></form>
  ${ed?'':bulkHtml()}
- <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2><div class="ufind" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="uq" type="search" style="width:220px" value="${esc(uq)}" placeholder="이름 · 사번 · ID 검색" aria-label="계정 검색" autocomplete="off"><select id="uN" aria-label="한 번에 볼 계정 수" style="width:auto">${[10,20,30,40,50].map(n=>`<option value="${n}" ${uN===n?'selected':''}>${n}개씩 보기</option>`).join('')}</select></div></div>${us.length?`<div id="acctList">${acctRows(us)}</div>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
+ <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개 <span class="lab">· 관리자 ${us.filter(u=>admins.has(u.id)).length}명</span></h2><div class="ufind" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="uq" type="search" style="width:220px" value="${esc(uq)}" placeholder="이름 · 사번 · ID 검색" aria-label="계정 검색" autocomplete="off"><select id="uN" aria-label="한 번에 볼 계정 수" style="width:auto">${[10,20,30,40,50].map(n=>`<option value="${n}" ${uN===n?'selected':''}>${n}개씩 보기</option>`).join('')}</select></div></div>${us.length?`<div id="acctList">${acctRows(us)}</div>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
  <p class="note">비밀번호를 잊은 직원은 ‘비밀번호 재설정’을 누르면 회사 메일(ID@bydasensor.com)로 재설정 링크가 갑니다. 계정 삭제는 관리자 비밀번호를 한 번 더 입력해야 하며, 되돌릴 수 없습니다.</p></div>`}
 function bulkHtml(){const opt=(list,v)=>(v&&!list.includes(v)?[v,...list]:list).map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>`).join('');
  const cell=(r,i,k)=>{const a=`id="b-${i}-${k}" data-b="${i}.${k}" aria-label="${i+1}번 ${BCOLS.find(c=>c[0]===k)[1]}"`;
@@ -641,6 +641,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
    const au=firebase.auth();au.languageCode='ko';
    try{await au.sendPasswordResetEmail(mail,{url:location.origin+location.pathname}).catch(er=>er.code==='auth/unauthorized-continue-uri'?au.sendPasswordResetEmail(mail):Promise.reject(er));toast(`${u.name} 님에게 비밀번호 재설정 메일을 보냈습니다.`)}
    catch(er){toast(er.code==='auth/user-not-found'?'이 ID의 로그인 계정이 없습니다.':er.code==='auth/too-many-requests'?'요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.':'메일을 보내지 못했습니다: '+er.code)}})}
+ else if(a==='togAdm'){const u=(allUsers||[]).find(x=>x.id===id);if(!u||id===me)return;const on=!admins.has(id);if(on&&u.disabled)return toast('사용 중지된 계정은 관리자로 지정할 수 없습니다.');
+  confirmBox(on?'관리자로 지정할까요?':'관리자 권한을 해제할까요?',on?`<p><b>${esc(u.name)}</b> 님(${esc(u.loginId||'')})이 <b>KPI 관리</b> 메뉴를 쓸 수 있게 됩니다: 계정 생성 · 수정 · 삭제, 비밀번호 재설정, 조직 · 일정 설정, 경영관리팀 검토, 다른 사람 관리자 지정까지 모두 할 수 있습니다.</p>`:`<p><b>${esc(u.name)}</b> 님은 다음 로그인부터 일반 직원 화면만 보게 됩니다.</p>`,on?'관리자 지정':'권한 해제',async()=>{try{on?await db.doc('admins/'+id).set({on:'true'}):await db.doc('admins/'+id).delete();toast(on?'관리자로 지정했습니다.':'관리자 권한을 해제했습니다.')}catch(er){toast(errMsg(er))}})}
  else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`<p>${esc(u.name)} 님은 로그인해도 KPI 화면에 들어올 수 없게 됩니다. 작성된 목표합의서는 지워지지 않습니다.</p>`,'사용 중지',go):go()}
  else if(a==='addItem'){const d=draft(ctx);if(d.items.filter(i=>i.sec===b.dataset.k).length<MAXN){d.items.push(blankItem(b.dataset.k));render();stLine()}}
  else if(a==='delItem'){const d=draft(ctx),it=d.items[+id];if(!it)return;d.items.splice(+id,1);d.ms=d.ms.filter(x=>x.item!==it.id);render();stLine()}
@@ -794,6 +796,7 @@ async function start(u){
  if(admin){
   db.collection('agr').onSnapshot(q=>{agr={};q.docs.forEach(d=>agr[d.id]=d.data());render()},fail);
   db.collection('users').onSnapshot(q=>{allUsers=q.docs.map(d=>({id:d.id,...d.data()}));q.docs.forEach(d=>names[d.id]=d.data());render()},e=>{fail(e);refreshUsers()});
+  db.collection('admins').onSnapshot(q=>{admins=new Set(q.docs.map(d=>d.id));render()},fail);
  }
 }
 }
