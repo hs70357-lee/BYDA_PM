@@ -145,12 +145,27 @@ service cloud.firestore {
     }
     // 최종 final/{uid} = {pmPerf, pmComp, grade}: 경영관리팀(관리자)만
     match /final/{id} { allow read, write: if isAdmin(); }
+    // 이력(log): 지금까지의 이력은 그대로, 뒤에 n건(0 또는 1)만. 새 이력은 내 이름으로만
+    function logOk(n) {
+      let old = resource == null ? [] : resource.data.get('log', []);
+      let nw = request.resource.data.get('log', []);
+      return nw is list && nw.size() == old.size() + n && (old.size() == 0 || nw[0:old.size()] == old)
+        && (n == 0 || (nw[old.size()].keys().hasOnly(['at', 'by', 'act', 'msg']) && nw[old.size()].by == request.auth.uid));
+    }
+    function agrKeys() {
+      return request.resource.data.keys().hasOnly(['kind', 'items', 'ms', 'routine', 'st', 'step', 'msg', 'log', 'at', 'decidedAt']);
+    }
     match /agr/{a} {
       allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
+      // 작성자: 임시저장은 이력 그대로, 컨펌 요청은 '컨펌 요청' 1건 추가
+      // 컨펌자: 상태 · 차례 · 메시지 · 이력(1건 추가)만
       allow write: if isAdmin()
-        || (isAuthor(a) && editable() && request.resource.data.get('st', '') in ['draft', 'review']
-            && request.resource.data.get('step', -1) == 0)
-        || (myTurn(a) && sameBody() && nextOk(a));
+        || (isAuthor(a) && editable() && agrKeys() && request.resource.data.get('step', -1) == 0
+            && ((request.resource.data.get('st', '') == 'draft' && logOk(0))
+              || (request.resource.data.get('st', '') == 'review' && logOk(1)
+                  && request.resource.data.log[request.resource.data.log.size() - 1].act == '컨펌 요청')))
+        || (myTurn(a) && sameBody() && nextOk(a) && agrKeys() && logOk(1)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'step', 'msg', 'log', 'decidedAt']));
     }
   }
 }
