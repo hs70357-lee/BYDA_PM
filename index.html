@@ -39,11 +39,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{white-space:nowrap;display:flex;align-items:center;gap:16px;margin-right:auto;color:#fff;text-decoration:none}
 .logo{display:block;width:auto;height:22px}
 .brand b{font-size:16px;font-weight:600;padding-left:16px;border-left:1px solid rgb(255 255 255/.3);line-height:1.2}
-nav{display:flex;gap:2px;flex-wrap:wrap}
-nav a{padding:12px 16px;color:rgb(255 255 255/.9);text-decoration:none;font-weight:600;font-size:16px;min-height:44px;display:inline-flex;align-items:center;position:relative}
-nav a:hover{color:#fff}
-nav a[aria-current=page]{color:#fff}
-nav a[aria-current=page]::after{content:"";position:absolute;left:16px;right:16px;bottom:2px;height:2px;background:#fff}
+nav[hidden]{display:none}nav a{text-decoration:none;color:var(--ink);font-weight:500;font-size:14px;min-height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:8px;white-space:nowrap}
+nav a:hover{background:var(--soft)}nav a[aria-current=page]{background:var(--soft);color:var(--blue);font-weight:700}nav .dot{margin-left:auto}
+.lnb .grp{display:block;margin:12px 12px 4px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:600}.lnb .grp[hidden]{display:none}
+.lnbt{display:none;background:none;border:0;color:#fff;width:32px;height:32px;cursor:pointer;place-items:center;border-radius:6px;align-self:center}.lnbt .ic{width:20px;height:20px}.lnbt:hover{background:rgb(255 255 255/.12)}
+@media screen{body:not(.auth){display:flex;flex-direction:column;min-height:100vh}.shell{flex:1 0 auto}}
+@media screen and (min-width:1101px){.shell:has(>nav:not([hidden])){display:grid;grid-template-columns:196px minmax(0,1fr)}nav{background:#fff;border-right:1px solid var(--line)}.lnb{position:sticky;top:var(--th,64px);padding:12px 10px;display:grid;gap:2px}.lnbt{display:grid}
+body.nolnb .shell{display:block}body.nolnb nav{display:none}}
+@media(max-width:1100px){nav{position:sticky;top:var(--th,84px);z-index:9;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.lnb{display:flex;gap:2px;padding:4px 8px}.lnb .grp{display:none}nav a{min-height:44px;flex:none}nav a .ic{display:none}}
+@media(max-width:700px){nav{top:0}}
 .top .btn.ghost{color:#fff;border-color:rgb(255 255 255/.3)}.top .btn.ghost:hover:not(:disabled){background:rgb(255 255 255/.08);border-color:#fff}
 .hero{background:linear-gradient(180deg,var(--navy),#032a52);color:#fff;position:relative;overflow:hidden}
 .hero .wrap{min-height:0;display:flex;flex-direction:column;justify-content:center}
@@ -211,7 +215,7 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .card{border:1px solid var(--line);border-radius:12px;padding:16px}
 .card h3{font-size:16px;margin-bottom:4px}
-nav a.off::before{content:"숨김";font-size:11px;font-weight:600;padding:1px 6px;margin-right:6px;border:1px solid rgb(255 255 255/.5);border-radius:99px}
+.off::before{content:"숨김";font-size:11px;font-weight:600;padding:0 6px;margin-right:6px;border:1px solid currentColor;border-radius:99px;opacity:.75}
 .mrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0}.sw{min-width:76px;min-height:40px;border-radius:99px;border:1px solid var(--mute);background:var(--panel);color:var(--mute);font-weight:600;cursor:pointer}.sw[aria-checked=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .cfg2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-bottom:16px}@media(max-width:900px){.cfg2{grid-template-columns:minmax(0,1fr)}}.cfg2>.panel+.panel,.stats4>.panel+.panel{margin-top:0}.cfg2.wide{align-items:start}@media(max-width:1300px){.cfg2.wide{grid-template-columns:minmax(0,1fr)}}tr[hidden]{display:none!important}@media screen{.pgx{display:none!important}}.pgbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:14px}.pgbar .lab{margin-right:auto}.pgbar select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}@media(min-width:601px){.dn td{padding-block:4px;vertical-align:middle}}.cfg summary{cursor:pointer}.cfg summary h2{display:inline;font-size:20px;margin-right:8px}.cfg>.bar{margin-top:8px}@media(min-width:601px){.cfg .panel{padding-block:16px}.cfg td{padding-block:4px;vertical-align:middle}.cfg td input{min-height:40px;padding-block:4px}}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--blue);font-weight:600}
@@ -225,7 +229,6 @@ nav a.off::before{content:"숨김";font-size:11px;font-weight:600;padding:1px 6p
 .sumrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px}
 .decide{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--cream)}.decide .bar{position:static;background:none;margin-top:12px;padding:0}
 .acts{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-left:auto;white-space:nowrap}
-@media(max-width:1400px){nav a{padding:12px 12px;font-size:14px}nav a[aria-current=page]::after{left:10px;right:10px}.top .wrap{gap:8px 12px}}
 @media(max-width:700px){.top{position:relative;top:0;margin-top:8px}.top .wrap{padding-block:12px}.top .acts{flex-wrap:wrap;width:100%}.top .who{flex:1 1 100%;white-space:normal;padding-left:0;border-left:0}.top .who small{white-space:nowrap}}
 .sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
 .sched>div{border:1px solid var(--line);border-radius:12px;padding:12px 12px;display:grid;gap:2px}
@@ -253,20 +256,25 @@ nav a.off::before{content:"숨김";font-size:11px;font-weight:600;padding:1px 6p
 .dot{display:inline-grid;place-items:center;min-width:14px;height:14px;border-radius:99px;background:var(--blue);color:#fff;font-size:11px}
 .g2>.panel{margin:0}
 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}
-@media print{header.top,.hero,footer.foot,.sub,[role=group],.noprint,.decide,.bar,.team>div:first-child{display:none!important}
+@media print{header.top,nav,.hero,footer.foot,.sub,[role=group],.noprint,.decide,.bar,.team>div:first-child{display:none!important}
  .team{display:block}body{background:#fff}.panel,.sec{box-shadow:none;break-inside:avoid}
  body:has(#modal:not([hidden]))>*:not(#modal){display:none!important}.modal{position:static;background:none;padding:0}.modal>.panel{max-height:none;overflow:visible;box-shadow:none}}
 .dot.nb{margin-left:8px;min-width:20px;height:20px;padding:0 8px;background:var(--acc);font-size:12px;font-weight:700}
 button.chip{background:var(--panel);font:inherit;font-size:12px;cursor:pointer;min-height:32px;padding:2px 12px}
+/* 홈 */
+.sub :is([aria-current=page],[aria-pressed=true]) .chip{background:none;color:#fff;border-color:rgb(255 255 255/.6)}.sub a .chip{margin-left:6px}
+.stg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:12px}.stg .btn{margin-left:auto}
+.home{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}.home.one{grid-template-columns:minmax(0,1fr)}.home .panel+.panel{margin-top:12px}@media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}}
+.lrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;width:100%;min-height:40px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}.lrow:last-child{border-bottom:0}button.lrow{cursor:pointer}button.lrow:hover{background:var(--soft)}.lrow .mtr{grid-column:1/-1}
 h3.fh{font-size:16px;margin:16px 0 8px}.pqr{margin-bottom:16px}
 .fold summary{cursor:pointer}.fold summary h2{display:inline;font-size:20px;margin-right:8px}
 /* 촘촘한 화면 (PC): 그룹웨어처럼 본문 13 ~ 14px · 입력칸 32px · 여백 절반. 휴대폰 · 태블릿은 손가락으로 누르기 쉽게 원래 크기를 쓴다 */
 @media screen and (min-width:701px) and (pointer:fine){
 body:not(.auth){font-size:14px;line-height:1.5}
 .top{margin-top:8px;top:8px;border-radius:16px}.top .wrap{min-height:48px;padding-block:4px}.brand b{font-size:14px}.logo{height:18px}
-nav a{font-size:14px;min-height:36px;padding-block:8px}.who{font-size:13px}.top .btn.sm{min-height:30px;font-size:13px}
+.who{font-size:13px}.top .btn.sm{min-height:30px;font-size:13px}
 .hero .wrap{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:4px 16px;flex-wrap:wrap;padding-block:12px}.hero h1{font-size:20px;margin:0}.hero p{font-size:13px}
-body:not(.auth) main{padding:12px 0 20px}body:not(.auth){min-height:calc(100vh - 8px)}body:not(.auth) main{min-height:0}body:not(.auth) footer.foot{position:sticky;top:100vh}/* 내용이 짧아도 바닥에 붙인다 */footer.foot{font-size:12px}footer.foot .wrap{padding-block:10px}
+body:not(.auth) main{padding:12px 0 20px}body:not(.auth) main{min-height:0}footer.foot{font-size:12px}footer.foot .wrap{padding-block:10px}
 body:not(.auth) :is(.panel,.sec){padding:12px 16px;border-radius:10px}
 .panel+.panel,.panel+.sec,.sec+.sec,.sec+.panel,.vmv+.sec{margin-top:10px}
 #app [style*="margin-top:16px"]{margin-top:10px!important}#app [style*="margin-bottom:16px"]{margin-bottom:10px!important}
@@ -302,32 +310,36 @@ td>.mtr{display:inline-block;width:calc(100% - 42px);margin:0 6px 0 0;vertical-a
 }
 @media screen and (min-width:901px) and (pointer:fine){
 .team>div:first-child{position:sticky;top:calc(var(--th,64px) + 8px);max-height:calc(100vh - var(--th,64px) - 72px);display:flex;flex-direction:column}.team>div:first-child>*{flex:none}.team .mlist{flex:0 1 auto!important;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}.team>div:first-child>p.lab{margin:0 0 4px}
-.ckg{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.6fr) auto;gap:4px 16px}.ckg textarea.sm{min-height:32px;height:32px}
+.ckg{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.6fr) auto;gap:4px 16px}.ckg textarea.sm{min-height:36px;height:36px}
+.home .mlist button:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto;align-items:center;min-height:36px}.home .mlist .chips{grid-column:auto;margin:0;flex-wrap:nowrap}
 .sec.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.sec.two>:not(.fld){grid-column:1/-1}
 .cfg2.evt .stats4{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.cfg2.evt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cfg2.evt .stat{align-content:center}.cfg2.one{grid-template-columns:minmax(0,1fr)}
 }
-@media screen and (min-width:1100px) and (pointer:fine){.pqr{margin:0;position:relative;display:flex;justify-content:flex-end;height:0;top:-42px}.pqr input{width:260px}.cfg2.wide{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media screen and (min-width:1100px) and (pointer:fine){.pqr{margin:0;position:relative;display:flex;justify-content:flex-end;height:0;top:-42px}.pqr input{width:260px}.cfg2.wide{grid-template-columns:minmax(0,11fr) minmax(0,10fr)}.cfg2.wide>:first-child :is(th,td){padding-inline:5px}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="lensMap" x="0" y="0" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="56" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <header class="top"><div class="wrap">
   <a class="brand" href="#home" title="홈으로"><svg class="logo" xmlns="http://www.w3.org/2000/svg" height="24" role="img" aria-label="BYDA" viewBox="0 0 174.99 30"> <g transform="translate(0)"> <path d="M7.96,48.18a35.5,35.5,0,0,0,3.96-1.14,22.26,22.26,0,0,0-3.25-1.70A33.25,33.25,0,0,1,0,46.48a19.34,19.34,0,0,1,7.96,1.7" transform="translate(0 -24.55)" fill="currentColor"/> <path d="M38.91,34.45q1.10.8,2.14,1.71,1.22-.819,2.37-1.74-.985-.894-2.04-1.70-1.2.92-2.47,1.73" transform="translate(-21.07 -17.71)" fill="currentColor"/> <path d="M29.22,42.8q1.45-.658,2.83-1.43a27.96,27.96,0,0,0-2.30-1.70,33.21,33.21,0,0,1-3.15,1.44A24.8,24.8,0,0,1,29.22,42.8" transform="translate(-14.40 -21.47)" fill="currentColor"/> <path d="M26.90,27.52a29.98,29.98,0,0,1,2.82,1.44,30.16,30.16,0,0,0,2.67-1.73q-1.21-.772-2.49-1.44a27.93,27.93,0,0,1-3.01,1.73" transform="translate(-14.57 -13.96)" fill="currentColor"/> <path d="M38.51,11.02q1.19.674,2.33,1.43.784-.685,1.52-1.42A30.48,30.48,0,0,0,48.09,3.11a7.35,7.35,0,0,0-2.2-1.44,28.01,28.01,0,0,1-7.38,9.34" transform="translate(-20.85 -0.90)" fill="currentColor"/> <path d="M0,34.16a24.96,24.96,0,0,1,8.36,1.43,30.06,30.06,0,0,0,3.97-1.43,27.68,27.68,0,0,0-3.47-1.44A27.72,27.72,0,0,1,0,34.16" transform="translate(0 -17.71)" fill="currentColor"/> <path d="M33.31,0a22.52,22.52,0,0,1-7.3,7.51q1.03.365,2.05.795.42.18.84.372a25.27,25.27,0,0,0,2.81-2.42A25.01,25.01,0,0,0,36.25.061C35.85.022,35.42,0,34.97,0Z" transform="translate(-14.08)" fill="currentColor"/> <path d="M0,21.85a30.56,30.56,0,0,1,8.36,1.15,24.68,24.68,0,0,0,3.83-1.74A33.08,33.08,0,0,0,8.66,20.1,22.22,22.22,0,0,1,0,21.85" transform="translate(0 -10.88)" fill="currentColor"/> <path d="M0,5.48a35.97,35.97,0,0,1,7.96.884A19.58,19.58,0,0,0,15.77,0H12.43A16.83,16.83,0,0,1,0,5.48" fill="currentColor"/> <path d="M19.98,31.4q-1.03-.908-2.14-1.71a30.16,30.16,0,0,0-2.67-1.73,30.15,30.15,0,0,0-2.82-1.44,30.06,30.06,0,0,0-3.97-1.43A30.56,30.56,0,0,0,0,23.91V26.5a27.72,27.72,0,0,1,8.86,1.44,27.65,27.65,0,0,1,3.47,1.44,27.81,27.81,0,0,1,3.01,1.73,27.96,27.96,0,0,1,2.30,1.70,28.01,28.01,0,0,1,7.33,9.24,8.53,8.53,0,0,0,2.24-1.34,30.48,30.48,0,0,0-5.71-7.91q-.743-.743-1.52-1.42" transform="translate(0 -12.95)" fill="currentColor"/> <path d="M14.82,40.75a24.8,24.8,0,0,0-2.63-1.70A24.61,24.61,0,0,0,8.36,37.3,24.96,24.96,0,0,0,0,35.87v2.58a22.23,22.23,0,0,1,8.66,1.74,22.33,22.33,0,0,1,3.25,1.70,22.52,22.52,0,0,1,7.3,7.51h1.66a9.94,9.94,0,0,0,1.25-.108,25.02,25.02,0,0,0-4.50-6.14,25.27,25.27,0,0,0-2.81-2.42" transform="translate(0 -19.42)" fill="currentColor"/> <path d="M7.96,49.53A19.35,19.35,0,0,0,0,47.83v2.58A16.83,16.83,0,0,1,12.43,55.9H15.77a19.58,19.58,0,0,0-7.80-6.36" transform="translate(0 -25.90)" fill="currentColor"/> <path d="M0,62.37H8.1A13.9,13.9,0,0,0,0,59.78Z" transform="translate(0 -32.37)" fill="currentColor"/> <path d="M0,2.58A13.9,13.9,0,0,0,8.1,0H0Z" fill="currentColor"/> <path d="M25.39,22.47c-.342-.342-.69-.673-1.04-1q-.966-.893-1.98-1.70-1.15-.92-2.37-1.74-1.13-.763-2.33-1.43-1.38-.779-2.83-1.43c-.281-.127-.563-.252-.847-.372q-1.01-.43-2.05-.795a35.52,35.52,0,0,0-3.96-1.14A35.98,35.98,0,0,0,0,11.95v2.58a33.24,33.24,0,0,1,8.66,1.14,33.08,33.08,0,0,1,3.52,1.16,33.2,33.2,0,0,1,3.15,1.44q1.28.66,2.49,1.44,1.27.814,2.47,1.73,1.05.814,2.04,1.70A33.54,33.54,0,0,1,29.12,31.7a8.51,8.51,0,0,0,.63-3.36V27.76a36.03,36.03,0,0,0-4.36-5.28" transform="translate(0 -6.47)" fill="currentColor"/> <path d="M55.46,10.71a33.55,33.55,0,0,1-6.69,8.38q1.02.815,1.98,1.70.53-.489,1.04-1a36.00,36.00,0,0,0,4.36-5.28v-.583a9.40,9.40,0,0,0-.707-3.22" transform="translate(-26.41 -5.80)" fill="currentColor"/> <path d="M167.96,21.82,155.20,5.64h8.52l7.76,10.14,7.76-10.14h8.52L175.02,21.82v8.64h-7.06Z" transform="translate(-84.05 -3.05)" fill="currentColor"/> <path d="M319.3,5.64H328.5l12.65,24.82H333.3l-2.2-4.39H316.79l-2.06,4.39h-7.88Zm.127,15.08h9.03l-4.58-9.32Z" transform="translate(-166.16 -3.05)" fill="currentColor"/> <path d="M234.27,5.64h21.30c7.06,0,9.54,2.5,9.54,8.63v7.54c0,6.13-2.48,8.64-9.54,8.64H234.27Zm7.06,18.44h12.53c3.02,0,4.2-.925,4.2-4.45v-3.36c0-3.53-1.17-4.45-4.2-4.45H241.33Z" transform="translate(-126.86 -3.05)" fill="currentColor"/> <path d="M88.01,5.64h20.32c5.62,0,8.36,1.64,8.36,6.51,0,4.25-1.43,5.07-3.4,5.69v.1c3.08.412,4.23,2.19,4.23,5.93,0,5.45-2.99,6.58-7.03,6.58H88.01Zm7.06,9.83h12.5c1.3,0,2.06-.515,2.06-1.92,0-1.43-.764-1.95-2.06-1.95h-12.5Zm0,9.01h12.66c1.52,0,2.54-.378,2.54-1.81,0-1.67-1.01-2.05-2.54-2.05H95.07Z" transform="translate(-47.66 -3.05)" fill="currentColor"/> </g> </svg><b>임직원 성과관리</b></a>
-  <nav aria-label="화면">
-    <a href="#strategy" data-v="strategy" hidden>전사 전략</a>
-    <a href="#mine" data-v="mine" hidden>목표합의서</a>
-    <a href="#eval" data-v="eval" hidden>연말 평가</a>
-    <a href="#review" data-v="review" hidden>검토함</a>
-    <a href="#admin" data-v="admin" hidden>관리자 메뉴</a>
-  </nav>
   <div class="acts"><span class="who" id="who" hidden></span>
   <button class="btn ghost sm" data-act="pw" id="pwbtn" hidden>비밀번호 변경</button>
   <button class="btn ghost sm" data-act="logout" id="logout" hidden>로그아웃</button></div>
 </div></header>
-<section class="hero" id="hero" hidden><div class="radar" aria-hidden="true"><div class="sw"></div><i class="bl" style="left:68%;top:30%;animation-delay:.5s"></i><i class="bl o" style="left:78%;top:62%;animation-delay:1.6s"></i><i class="bl" style="left:36%;top:74%;animation-delay:2.9s"></i><i class="bl" style="left:24%;top:36%;animation-delay:4s"></i><i class="tg" style="left:68%;top:30%;animation-delay:.5s"></i><i class="tg" style="left:36%;top:74%;animation-delay:2.9s"></i></div><div class="wrap"><div class="eye" id="heroEye"></div><h1 id="heroT"></h1><p id="cycle"></p></div></section>
+<section class="hero" id="hero" hidden><div class="radar" aria-hidden="true"><div class="sw"></div><i class="bl" style="left:68%;top:30%;animation-delay:.5s"></i><i class="bl o" style="left:78%;top:62%;animation-delay:1.6s"></i><i class="bl" style="left:36%;top:74%;animation-delay:2.9s"></i><i class="bl" style="left:24%;top:36%;animation-delay:4s"></i><i class="tg" style="left:68%;top:30%;animation-delay:.5s"></i><i class="tg" style="left:36%;top:74%;animation-delay:2.9s"></i></div><div class="wrap"><button type="button" class="lnbt" data-act="lnb" aria-label="왼쪽 메뉴 접기 · 펼치기" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="heroT"></h1><p id="cycle"></p></div></section>
+<div class="shell"><nav aria-label="화면" hidden><div class="lnb">
+    <a href="#home" data-v="home" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>나의 진행현황</span></a>
+    <a href="#mine" data-v="mine" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg><span>내 성과관리</span></a>
+    <a href="#review" data-v="review" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg><span>검토함</span></a>
+    <a href="#strategy" data-v="strategy" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z"/></svg><span>전사 · 팀 목표</span></a>
+    <b class="grp" id="grpAdm" hidden>관리</b>
+    <a href="#admin" data-v="admin" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>전체 진행현황</span></a>
+    <a href="#staff" data-v="staff" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6"/></svg><span>직원 · 조직</span></a>
+    <a href="#conf" data-v="conf" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg><span>설정 · 기록</span></a>
+</div></nav>
 <main><div class="wrap" id="app">
   <div class="panel" id="boot"><h2 style="font-size:22px">불러오는 중입니다</h2><p class="note" id="bootNote">잠시만 기다려 주세요.</p></div>
-</div></main>
+</div></main></div>
 <footer class="foot"><div class="wrap"><svg class="logo" xmlns="http://www.w3.org/2000/svg" height="24" aria-hidden="true" viewBox="0 0 174.99 30"> <g transform="translate(0)"> <path d="M7.96,48.18a35.5,35.5,0,0,0,3.96-1.14,22.26,22.26,0,0,0-3.25-1.70A33.25,33.25,0,0,1,0,46.48a19.34,19.34,0,0,1,7.96,1.7" transform="translate(0 -24.55)" fill="currentColor"/> <path d="M38.91,34.45q1.10.8,2.14,1.71,1.22-.819,2.37-1.74-.985-.894-2.04-1.70-1.2.92-2.47,1.73" transform="translate(-21.07 -17.71)" fill="currentColor"/> <path d="M29.22,42.8q1.45-.658,2.83-1.43a27.96,27.96,0,0,0-2.30-1.70,33.21,33.21,0,0,1-3.15,1.44A24.8,24.8,0,0,1,29.22,42.8" transform="translate(-14.40 -21.47)" fill="currentColor"/> <path d="M26.90,27.52a29.98,29.98,0,0,1,2.82,1.44,30.16,30.16,0,0,0,2.67-1.73q-1.21-.772-2.49-1.44a27.93,27.93,0,0,1-3.01,1.73" transform="translate(-14.57 -13.96)" fill="currentColor"/> <path d="M38.51,11.02q1.19.674,2.33,1.43.784-.685,1.52-1.42A30.48,30.48,0,0,0,48.09,3.11a7.35,7.35,0,0,0-2.2-1.44,28.01,28.01,0,0,1-7.38,9.34" transform="translate(-20.85 -0.90)" fill="currentColor"/> <path d="M0,34.16a24.96,24.96,0,0,1,8.36,1.43,30.06,30.06,0,0,0,3.97-1.43,27.68,27.68,0,0,0-3.47-1.44A27.72,27.72,0,0,1,0,34.16" transform="translate(0 -17.71)" fill="currentColor"/> <path d="M33.31,0a22.52,22.52,0,0,1-7.3,7.51q1.03.365,2.05.795.42.18.84.372a25.27,25.27,0,0,0,2.81-2.42A25.01,25.01,0,0,0,36.25.061C35.85.022,35.42,0,34.97,0Z" transform="translate(-14.08)" fill="currentColor"/> <path d="M0,21.85a30.56,30.56,0,0,1,8.36,1.15,24.68,24.68,0,0,0,3.83-1.74A33.08,33.08,0,0,0,8.66,20.1,22.22,22.22,0,0,1,0,21.85" transform="translate(0 -10.88)" fill="currentColor"/> <path d="M0,5.48a35.97,35.97,0,0,1,7.96.884A19.58,19.58,0,0,0,15.77,0H12.43A16.83,16.83,0,0,1,0,5.48" fill="currentColor"/> <path d="M19.98,31.4q-1.03-.908-2.14-1.71a30.16,30.16,0,0,0-2.67-1.73,30.15,30.15,0,0,0-2.82-1.44,30.06,30.06,0,0,0-3.97-1.43A30.56,30.56,0,0,0,0,23.91V26.5a27.72,27.72,0,0,1,8.86,1.44,27.65,27.65,0,0,1,3.47,1.44,27.81,27.81,0,0,1,3.01,1.73,27.96,27.96,0,0,1,2.30,1.70,28.01,28.01,0,0,1,7.33,9.24,8.53,8.53,0,0,0,2.24-1.34,30.48,30.48,0,0,0-5.71-7.91q-.743-.743-1.52-1.42" transform="translate(0 -12.95)" fill="currentColor"/> <path d="M14.82,40.75a24.8,24.8,0,0,0-2.63-1.70A24.61,24.61,0,0,0,8.36,37.3,24.96,24.96,0,0,0,0,35.87v2.58a22.23,22.23,0,0,1,8.66,1.74,22.33,22.33,0,0,1,3.25,1.70,22.52,22.52,0,0,1,7.3,7.51h1.66a9.94,9.94,0,0,0,1.25-.108,25.02,25.02,0,0,0-4.50-6.14,25.27,25.27,0,0,0-2.81-2.42" transform="translate(0 -19.42)" fill="currentColor"/> <path d="M7.96,49.53A19.35,19.35,0,0,0,0,47.83v2.58A16.83,16.83,0,0,1,12.43,55.9H15.77a19.58,19.58,0,0,0-7.80-6.36" transform="translate(0 -25.90)" fill="currentColor"/> <path d="M0,62.37H8.1A13.9,13.9,0,0,0,0,59.78Z" transform="translate(0 -32.37)" fill="currentColor"/> <path d="M0,2.58A13.9,13.9,0,0,0,8.1,0H0Z" fill="currentColor"/> <path d="M25.39,22.47c-.342-.342-.69-.673-1.04-1q-.966-.893-1.98-1.70-1.15-.92-2.37-1.74-1.13-.763-2.33-1.43-1.38-.779-2.83-1.43c-.281-.127-.563-.252-.847-.372q-1.01-.43-2.05-.795a35.52,35.52,0,0,0-3.96-1.14A35.98,35.98,0,0,0,0,11.95v2.58a33.24,33.24,0,0,1,8.66,1.14,33.08,33.08,0,0,1,3.52,1.16,33.2,33.2,0,0,1,3.15,1.44q1.28.66,2.49,1.44,1.27.814,2.47,1.73,1.05.814,2.04,1.70A33.54,33.54,0,0,1,29.12,31.7a8.51,8.51,0,0,0,.63-3.36V27.76a36.03,36.03,0,0,0-4.36-5.28" transform="translate(0 -6.47)" fill="currentColor"/> <path d="M55.46,10.71a33.55,33.55,0,0,1-6.69,8.38q1.02.815,1.98,1.70.53-.489,1.04-1a36.00,36.00,0,0,0,4.36-5.28v-.583a9.40,9.40,0,0,0-.707-3.22" transform="translate(-26.41 -5.80)" fill="currentColor"/> <path d="M167.96,21.82,155.20,5.64h8.52l7.76,10.14,7.76-10.14h8.52L175.02,21.82v8.64h-7.06Z" transform="translate(-84.05 -3.05)" fill="currentColor"/> <path d="M319.3,5.64H328.5l12.65,24.82H333.3l-2.2-4.39H316.79l-2.06,4.39h-7.88Zm.127,15.08h9.03l-4.58-9.32Z" transform="translate(-166.16 -3.05)" fill="currentColor"/> <path d="M234.27,5.64h21.30c7.06,0,9.54,2.5,9.54,8.63v7.54c0,6.13-2.48,8.64-9.54,8.64H234.27Zm7.06,18.44h12.53c3.02,0,4.2-.925,4.2-4.45v-3.36c0-3.53-1.17-4.45-4.2-4.45H241.33Z" transform="translate(-126.86 -3.05)" fill="currentColor"/> <path d="M88.01,5.64h20.32c5.62,0,8.36,1.64,8.36,6.51,0,4.25-1.43,5.07-3.4,5.69v.1c3.08.412,4.23,2.19,4.23,5.93,0,5.45-2.99,6.58-7.03,6.58H88.01Zm7.06,9.83h12.5c1.3,0,2.06-.515,2.06-1.92,0-1.43-.764-1.95-2.06-1.95h-12.5Zm0,9.01h12.66c1.52,0,2.54-.378,2.54-1.81,0-1.67-1.01-2.05-2.54-2.05H95.07Z" transform="translate(-47.66 -3.05)" fill="currentColor"/> </g> </svg><span>㈜바이다 · 임직원 성과관리</span><span>문의: 경영관리팀 이한솔 대리</span></div></footer>
 <div class="modal" id="modal" hidden><div class="panel" id="mbody" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -636,25 +648,23 @@ function vStrategy(){return `<div class="vmv"><div class="panel vis"><div class=
 const dDay=s=>{const n=Math.round((Date.parse(s)-Date.parse(today()))/864e5);return n>0?`D-${n}`:n===0?'D-day':`D+${-n}`};
 function vHome(){const t=today(),now=cfg.stages.find(s=>s.from&&t>=s.from&&t<=(s.to||s.from)),nx=cfg.stages.find(s=>s.from&&t<s.from);
  const go=(v,id,title,sub,chips)=>`<button data-act="go" data-v="${v}" data-id="${esc(id)}"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}<div class="chips">${chips}</div></button>`;
- const card=(h,body,more)=>`<div class="panel"><div class="tblhead"><h2>${h}</h2>${more||''}</div>${body}</div>`;
- const none=p=>`<p class="note" style="margin:0">${p}</p>`;
+ const card=(h,body,more)=>`<div class="panel"><div class="tblhead"><h2>${h}</h2>${more||''}</div>${body}</div>`,tag=l=>`<span class="tag">${l}</span>`;
  const stage=now?`<b>${esc(now.name)}</b> 진행 중 · ${rng(now)}${now.to?` <span class="chip on">마감 ${dDay(now.to)}</span>`:''}`:nx?`다음 단계 <b>${esc(nx.name)}</b> · ${rng(nx)} <span class="chip">시작 ${dDay(nx.from)}</span>`:'진행 중인 단계가 없습니다';
- const mine=allAids().filter(a=>meta(a).author===me);
- const mineList=mine.length?`<div class="mlist">${mine.map(a=>{const d=agr[a],s=d?.st;return go('mine',a,meta(a).title,s==='rejected'?`수정 요청: ${d.msg||'내용 확인 후 다시 컨펌 요청'}`:!s||s==='draft'?'작성해서 컨펌을 요청해 주세요':'',stChip(a))}).join('')}</div>`:none('작성할 목표합의서가 없습니다.');
- const wait=allAids().filter(myTurn);
- const waitList=wait.length?`<div class="mlist">${wait.slice(0,5).map(a=>go('review',a,meta(a).title,[meta(a).dept,meta(a).team].filter(Boolean).join(' '),'<span class="chip on">내 차례</span>')).join('')}</div>${wait.length>5?`<p class="note" style="margin:8px 0 0">그 외 ${wait.length-5}건은 검토함에서 볼 수 있습니다.</p>`:''}`:none('지금 컨펌할 목표합의서가 없습니다.');
- let ev='';
- if(evOpen()&&!shut('eval')){const E=evd(),rows=[],mySelfOn=roster().some(r=>r.id===me&&!isExec(r.type));
-  if(mySelfOn)rows.push(go('eval','self','내 자기평가',E.selfDue?`마감 ${fmtD(E.selfDue)}`:'',mySelf?.submitted?'<span class="chip ok">제출</span>':`<span class="chip on">미제출${E.selfDue?' · '+dDay(E.selfDue):''}</span>`));
-  for(const r of rateTargets()){const s=evst[r.id]||{},n=r.is1?1:2,todo=r.is1?!s.first:(s.first&&!s.second);if(todo)rows.push(go('rate',r.id,`${nm(r.id)} ${n}차 평가`,[r.team,r.pos].filter(Boolean).join(' · '),`<span class="chip on">${n}차 미제출${E[n===1?'firstDue':'secondDue']?' · '+dDay(E[n===1?'firstDue':'secondDue']):''}</span>`))}
-  ev=card('연말 평가',rows.length?`<div class="mlist">${rows.join('')}</div>`:none('지금 할 평가가 없습니다.'),'<a class="btn ghost sm" href="#eval">평가 화면</a>')}
- const cTodo=shut('mine')?[]:QS.filter(qBegun).flatMap(q=>myChks().filter(a=>chkDue(q,a)&&(!chkst[q+'_'+a]||['draft','returned'].includes(chkst[q+'_'+a].st))).map(a=>go('check',q+'_'+a,`${stg(q).name} · ${meta(a).kind}`,chkst[q+'_'+a]?.st==='returned'?'보완 요청을 확인하고 다시 제출해 주세요':'KPI별 진척을 적어 제출해 주세요',cChip(q+'_'+a)+`<span class="chip ${today()>qEnd(q)?'no':'on'}">${today()>qEnd(q)?'마감 지남':'마감 '+dDay(qEnd(q))}</span>`))),cWait=chkTurns();
- const cCard=QS.some(qBegun)&&((myChks().length&&!shut('mine'))||cWait.length)?card('분기 점검',cTodo.length||cWait.length?`<div class="mlist">${cTodo.join('')}${cWait.slice(0,5).map(x=>go('review','c:'+x,`${meta(cAid(x)).title.replace('목표합의서','점검')}`,stg(cQ(x)).name,'<span class="chip on">확인할 차례</span>')).join('')}</div>${cWait.length>5?`<p class="note" style="margin:8px 0 0">그 외 ${cWait.length-5}건은 검토함에서 볼 수 있습니다.</p>`:''}`:none('지금 할 점검이 없습니다.'),shut('mine')?'':'<a class="btn ghost sm" href="#check">열기</a>'):'';
- const hr=master?allAids().filter(a=>agr[a]?.st==='review'&&lines[a]?.chain?.[agr[a].step]==='HR'&&lines[a]?.author!==me).length:0;
- return `<div class="panel" style="margin-bottom:16px"><div class="lab">지금 단계</div><p style="margin:4px 0 0">${stage}</p></div><div class="g2">`+
-  (shut('mine')?'':card('내 목표합의서',mineList,'<a class="btn ghost sm" href="#mine">열기</a>'))+
-  (master||Object.values(lines).some(l=>(l.chain||[]).includes(me))?card(`컨펌할 차례 <small>${wait.length}건</small>`,waitList,'<a class="btn ghost sm" href="#review">검토함</a>'):'')+cCard+ev+
-  (master?card('경영관리팀',`<p style="margin:0">경영관리팀 검토 대기 <b>${hr}</b>건</p>`,'<a class="btn ghost sm" href="#admin">관리자 메뉴</a>'):'')+`</div>`}
+ const mine=shut('mine')?[]:allAids().filter(a=>meta(a).author===me),E=evd(),D=d=>d?' · '+dDay(d):'',selfOn=evOpen()&&!shut('eval')&&roster().some(r=>r.id===me&&!isExec(r.type)),q=qNow(),qOn=qBegun(q);
+ const chks=shut('mine')?[]:QS.filter(qBegun).flatMap(q=>myChks().filter(a=>chkDue(q,a)&&(!chkst[q+'_'+a]||['draft','returned'].includes(chkst[q+'_'+a].st))).map(a=>[q,a]));
+ // 내가 쓸 것
+ const write=[...mine.filter(a=>isOpen(agr[a])&&writable(meta(a))).map(a=>go('mine',a,meta(a).title,agr[a]?.st==='rejected'?`수정 요청: ${agr[a].msg||'내용 확인 후 다시 컨펌 요청'}`:'작성해서 컨펌을 요청해 주세요',tag('작성')+stChip(a))),
+  ...chks.map(([q,a])=>go('check',q+'_'+a,`${stg(q).name} · ${meta(a).kind}`,chkst[q+'_'+a]?.st==='returned'?'보완 요청을 확인하고 다시 제출해 주세요':'KPI별 진척을 적어 제출해 주세요',tag('작성')+cChip(q+'_'+a)+`<span class="chip ${today()>qEnd(q)?'no':'on'}">${today()>qEnd(q)?'마감 지남':'마감 '+dDay(qEnd(q))}</span>`)),
+  ...(selfOn&&!mySelf?.submitted?[go('eval','self','내 자기평가','성과 · 역량 · 태도를 적어 제출해 주세요',tag('작성')+`<span class="chip on">미제출${D(E.selfDue)}</span>`)]:[])];
+ // 남의 것을 검토할 것
+ const look=[...allAids().filter(myTurn).map(a=>go('review',a,meta(a).title,[meta(a).dept,meta(a).team].filter(Boolean).join(' '),tag('컨펌'))),
+  ...chkTurns().map(x=>go('review','c:'+x,meta(cAid(x)).title.replace('목표합의서','점검'),stg(cQ(x)).name,tag('점검 확인'))),
+  ...rateTodo().map(r=>{const n=r.is1?1:2;return go('rate',r.id,`${nm(r.id)} ${n}차 평가`,[r.team,r.pos].filter(Boolean).join(' · '),tag('평가')+`<span class="chip on">${n}차 미제출${D(E[n===1?'firstDue':'secondDue'])}</span>`)})];
+ const N=write.length+look.length,row=(v,id,l,c)=>`<button class="lrow" data-act="go" data-v="${v}" data-id="${esc(id)}"><span>${l}</span>${c}</button>`;
+ const todo=card(`지금 할 일 <small>${N}건</small>`,N?`<div class="mlist">${write.join('')}${look.slice(0,6).join('')}</div>${look.length>6?`<p class="note" style="margin:8px 0 0">검토할 것이 ${look.length-6}건 더 있습니다. <a href="#review">검토함에서 모두 보기</a></p>`:''}`:'<p class="note" style="margin:0">지금 할 일이 없습니다. 내 차례가 되면 여기에 표시됩니다.</p>');
+ const my=mine.length||selfOn?card('내 진행 상황',mine.map(a=>row('mine',a,`${esc(meta(a).kind)} 목표합의서`,stChip(a))).join('')+(qOn?mine.filter(a=>chkDue(q,a)).map(a=>row('check',q+'_'+a,`${esc(stg(q).name)} · ${esc(meta(a).kind)}`,cChip(q+'_'+a))).join(''):'')+(selfOn?row('eval','self','자기평가',`<span class="chip ${mySelf?.submitted?'ok':'on'}">${mySelf?.submitted?'제출':'미제출'}</span>`):'')):'';
+ const all=admin?card('전체 진행현황',[['부문',DIVS.map(d=>'d_'+d)],['팀',TEAMS.map(t=>'t_'+t)],['리더 · 개인',roster().map(r=>'p_'+r.id)]].map(([l,ids])=>{const n=ids.length,ok=ids.filter(a=>agr[a]?.st==='done').length;return `<div class="lrow"><span>${l} 목표합의 확정</span><span><b>${ok}</b> / ${n}</span><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div></div>`}).join(''),'<a class="btn ghost sm" href="#admin">자세히</a>'):'';
+ return `<div class="panel stg"><span class="lab">지금 단계</span> ${stage}<a class="btn ghost sm" href="#strategy">전체 일정</a></div><div class="home${my||all?'':' one'}"><div>${todo}</div>${my||all?`<div>${my}${all}</div>`:''}</div>`}
 function vMine(){const mine=allAids().filter(a=>meta(a).author===me);
  if(!mine.length)return empty('작성할 목표합의서가 없습니다','담당임원 · 팀장으로 지정되었거나 KPI 대상자로 등록되면 이 화면에서 목표합의서를 작성합니다.');
  if(!mine.includes(mineSel))mineSel=mine[0];const aid=mineSel,m=meta(aid),d=agr[aid];
@@ -668,7 +678,13 @@ function scope(){if(admin||(cfg.ceo&&cfg.ceo===me))return null;const p=prof||{},
  const divs=[...new Set([p.dept,p.dept2,...ex,...TEAMS.filter(t=>cfg.lead[t]===me).map(divOf)].filter(d=>DIVS.includes(d)))];
  const teams=new Set([p.team,...TEAMS.filter(t=>cfg.lead[t]===me)].filter(Boolean));
  return{divs,team:t=>ex.includes(divOf(t))||(isExec(p.type)&&divs.includes(divOf(t)))||teams.has(t)}}
-const agrTabs=v=>`<div class="sub" role="navigation" aria-label="목표합의서 보기"><a href="#mine" aria-current="${v==='mine'?'page':'false'}">내 목표합의서</a><a href="#check" aria-current="${v==='check'?'page':'false'}">분기 점검</a><a href="#tree" aria-current="${v==='tree'?'page':'false'}">부문 · 팀 KPI</a></div>`;
+const isSubj=()=>roster().some(r=>r.id===me)||allAids().some(a=>meta(a).author===me); // 쓸 것이 있는 사람
+const linkTabs=(l,L,v,now)=>L.length<2?'':`<div class="sub" role="navigation" aria-label="${l}">${L.map(([k,t])=>`<a href="#${k}" class="${MENU[menuOf[k]]&&!menuOn(menuOf[k])?'off':''}" aria-current="${v===k?'page':'false'}">${t}${now===k?' <span class="chip on">지금</span>':''}</a>`).join('')}</div>`;
+const perfL=()=>[['mine','목표합의서'],['check','분기 점검'],['eval','자기평가']].filter(([k])=>!shut(k)&&(k==='mine'||(k==='check'?myChks().length:roster().some(r=>r.id===me&&!isExec(r.type)))));
+// 지금 단계에 맞는 탭부터 연다
+const perfStage=()=>{const t=today(),k=cfg.stages.find(s=>s.from&&t>=s.from&&t<=(s.to||s.from))?.k;return k==='ev'?'eval':QS.includes(k)?'check':k?'mine':''};
+function perfNow(){const w=perfStage(),L=perfL().map(x=>x[0]);return L.includes(w)?w:L[0]||'mine'}
+const perfTabs=v=>linkTabs('내 성과관리 단계',perfL(),v,perfStage()),coTabs=v=>linkTabs('목표 보기',[['strategy','전사 전략 · 일정'],['tree','부문 · 팀 KPI']].filter(([k])=>!shut(k)),v);
 // ───────── 연말 평가 (2026 자기평가서 양식 기준) ─────────
 const KEYS=['perf','comp','att'],KN={perf:'성과',comp:'역량',att:'태도'};
 const TRAITS=[['능동성','시키기 전에 먼저 문제를 찾고 움직임. 필요한 일을 스스로 제안함'],['전문성','맡은 분야를 깊이 알고 꾸준히 배움. 결과의 품질을 책임짐'],['주인의식','내 일처럼 끝까지 책임짐. 회사 자원을 아끼고 약속을 지킴'],['상호협력','다른 팀 · 동료의 일을 돕고 공을 나눔. 조직 관점에서 판단함'],['열린소통','사실을 투명하게 공유하고 다른 의견을 존중함. 리스크를 미리 막기 위해 빠르게 공유함']];
@@ -747,7 +763,9 @@ function vEval(){const r=roster().find(x=>x.id===me);
 const rateTargets=()=>me?roster().filter(r=>!isExec(r.type)&&r.id!==me).map(r=>{const rs=raters('p_'+r.id);return{...r,is1:rs[0]===me,is2:rs[1]===me}}).filter(r=>r.is1||r.is2):[];
 const begun=k=>!evd()[k]||today()>=evd()[k];
 const canRate=()=>master||evOpen();
-function evTabs(v){const n=rateTargets().length;if(!n||!canRate())return'';return `<div class="sub" role="navigation" aria-label="연말 평가 보기">${roster().some(r=>r.id===me&&!isExec(r.type))?`<a href="#eval" aria-current="${v==='eval'?'page':'false'}">내 자기평가</a>`:''}<a href="#rate" aria-current="${v==='rate'?'page':'false'}">평가하기 · ${n}명</a></div>`}
+// 검토함에서 평가할 사람 · 아직 안 한 사람
+const rateList=()=>canRate()&&!shut('rate')?rateTargets():[];
+const rateTodo=()=>evOpen()?rateList().filter(r=>{const x=evst[r.id]||{};return r.is1?!x.first:(x.first&&!x.second)}):[];
 // 제출된 문서만 읽을 수 있어, 진행 상태(evst)를 보고 필요할 때 구독한다
 function evSub(col,id){const k=col+'/'+id;sub(k,db.doc(k),x=>{evDocs[k]=x.exists?x.data():null;render()})}
 const evChip=(id,k,label)=>{const on=evst[id]?.[k];return `<span class="chip ${on?'ok':''}">${label} ${on?'제출':'미제출'}</span>`};
@@ -826,7 +844,7 @@ function saveSelf(submit){const aid='p_'+me,m=meta(aid),d=clone(cur('self')),its
  const doc={...d,snap:[...its,...rts].map(it=>({id:it.id,sec:it.sec,name:it.name||'',target:it.target||'',weight:it.weight||''})),submitted:submit||!!mySelf?.submitted,submittedAt:submit?Date.now():(mySelf?.submittedAt||0),at:Date.now()};
  const go=()=>run(async()=>{await saveEvDoc('self/'+me,doc,'본인 자기평가');if(doc.submitted)await db.doc('evst/'+me).set({self:true,at:Date.now()},{merge:true});delete drafts.self},submit?'자기평가를 제출했습니다.':'임시저장했습니다.');
  submit?confirmBox('자기평가를 제출할까요?',`<p>제출하면 1차 평가자(${esc(r1?who(r1):'미정')})가 평가 기간에 봅니다. ${due&&today()<=due?`마감일 ${fmtD(due)}까지는 고쳐서 다시 제출할 수 있습니다.`:'제출한 뒤에는 고칠 수 없습니다. 고칠 일이 생기면 경영관리팀에 반려를 요청해 주세요.'}</p>`,'제출',go):go()}
-function vTree(){const sc=scope(),ds=sc?sc.divs:DIVS;if(!ds.length)return empty('볼 수 있는 부문이 없습니다','계정 관리에 부서가 등록되어야 내 부문 · 팀 KPI를 볼 수 있습니다. 경영관리팀에 문의해 주세요.');
+function vTree(){const sc=scope(),ds=sc?sc.divs:DIVS;if(!ds.length)return empty('볼 수 있는 부문이 없습니다','계정에 부서가 등록되어야 내 부문 · 팀 KPI를 볼 수 있습니다. 경영관리팀에 문의해 주세요.');
  return ds.map(dv=>{const a='d_'+dv,m=meta(a);return `<section class="sec"><h2>${esc(dv)} <small>담당임원 ${esc(nm(cfg.div[dv]))}</small> ${stChip(a)}</h2>${agr[a]?.items?.length?secRead(a,m,agr[a],'kpi'):'<p class="note">부문 목표합의서가 아직 없습니다.</p>'}
  <div class="g2" style="margin-top:12px">${ORG[dv].filter(t=>!sc||sc.team(t)).map(t=>{const ta='t_'+t,tm=meta(ta),td=agr[ta];return `<div class="card"><h3>${esc(t)} ${stChip(ta)}</h3><p class="lab" style="margin:0 0 6px">팀장 ${esc(nm(cfg.lead[t]))}</p>${td?.items?.length?`<ol style="margin:0;padding-left:18px">${td.items.filter(i=>i.sec==='kpi').map(i=>`<li>${stratTag(taskOf(tm,i))}<b>${esc(i.name)}</b> · ${esc(i.target)} · ${esc(i.weight)}%<br><span class="lab">↑ ${esc(linkName(tm,i))}</span></li>`).join('')}</ol>`:'<p class="note" style="margin:0">팀 목표합의서가 아직 없습니다.</p>'}</div>`}).join('')}</div></section>`}).join('')}
 // ───────── 분기 점검 ─────────
@@ -902,7 +920,7 @@ function vChkReview(){const all=chkInbox();crq=crq||QS.find(q=>all.some(x=>cQ(x)
 const chkInbox=()=>{const as=new Set(allAids());return Object.keys(chkst).filter(x=>chkst[x].st!=='draft'&&as.has(cAid(x))&&inMyChain(cAid(x))&&meta(cAid(x)).author!==me)};
 // 관리자: 부서별 제출 · 확인, 변경 요청, 지연 KPI, 전체 목록
 function aChk(){acq=acq||qNow();const q=acq,as=allAids().filter(a=>chkDue(q,a)),S=a=>chkst[q+'_'+a]?.st,C=a=>chk[q+'_'+a],pc=(x,n)=>n?Math.round(x/n*100):0;
- const rows=DIVS.map(dv=>{const l=as.filter(a=>meta(a).dept===dv),n=l.length,sent=l.filter(a=>['submitted','ok'].includes(S(a))).length,ok=l.filter(a=>S(a)==='ok').length;return `<tr><td><b>${esc(dv)}</b></td><td class="r">${n}</td><td class="r">${sent} (${pc(sent,n)}%)</td><td class="r">${ok} (${pc(ok,n)}%)</td><td style="min-width:140px"><div class="mtr"><i style="width:${pc(ok,n)}%"></i></div></td></tr>`}).join('');
+ const rows=DIVS.map(dv=>{const l=as.filter(a=>meta(a).dept===dv),n=l.length,sent=l.filter(a=>['submitted','ok'].includes(S(a))).length,ok=l.filter(a=>S(a)==='ok').length;return `<tr><td style="white-space:nowrap"><b>${esc(dv)}</b></td><td class="r">${n}</td><td class="r">${sent} (${pc(sent,n)}%)</td><td class="r">${ok} (${pc(ok,n)}%)</td><td style="min-width:140px"><div class="mtr"><i style="width:${pc(ok,n)}%"></i></div></td></tr>`}).join('');
  const all=allAids().filter(a=>as.includes(a)||(chkable(a)&&S(a)));
  const late=all.filter(a=>['submitted','ok'].includes(S(a))).flatMap(a=>chkSnap(C(a)).map(it=>[a,it,C(a).res?.[it.id]||{}])).filter(x=>x[2].st==='지연');
  const chg=q==='q2'?allAids().filter(a=>S(a)==='ok'&&C(a)?.chg?.on):[],own=a=>meta(a).author===me,B=(act,a,l)=>`<button class="btn ghost sm" data-act="${act}" data-id="${esc(q+'_'+a)}">${l}</button>`;
@@ -924,13 +942,13 @@ function reopenAgr(aid,why,act){const d=agr[aid],b=db.batch(),t=Date.now();
  b.set(db.doc('agr/'+aid),{...clone(d),st:'rejected',step:0,msg:why,log:logAdd(d,act,why),decidedAt:t});return b}
 const verReady=()=>verOk||(toast('변경 이력을 아직 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'),false);
 // 검토함 구분: 부문 → 팀 → 개인 목표합의서
-const RTABS=[['d','부문 목표합의서'],['t','팀 목표합의서'],['p','개인 목표합의서'],['c','분기 점검']];
+const RTABS=[['d','부문 목표합의서'],['t','팀 목표합의서'],['p','개인 목표합의서'],['c','분기 점검'],['e','연말 평가']];
 function vReview(){const mine=allAids().filter(inMyChain).filter(a=>agr[a]?.st&&agr[a].st!=='draft');
- const ci=chkInbox();if(!mine.length&&!ci.length)return empty('컨펌할 목표합의서가 없습니다','내가 컨펌 라인에 있는 합의서가 컨펌 요청되면 여기에 표시됩니다.');
- const of=k=>k==='c'?ci:mine.filter(a=>a[0]===k),turnOf=k=>of(k).filter(k==='c'?chkTurn:myTurn);
+ const ci=chkInbox(),el=rateList(),et=rateTodo();if(!mine.length&&!ci.length&&!el.length)return empty('검토할 것이 없습니다','내가 컨펌 · 확인 · 평가할 차례가 되면 여기에 표시됩니다.');
+ const of=k=>k==='e'?el:k==='c'?ci:mine.filter(a=>a[0]===k),turnOf=k=>k==='e'?et:of(k).filter(k==='c'?chkTurn:myTurn);
  if(!rTab||!of(rTab).length)rTab=(RTABS.find(([k])=>turnOf(k).length)||RTABS.find(([k])=>of(k).length))[0];
- const tabs=`<div class="sub" role="group" aria-label="목표합의서 구분">${RTABS.map(([k,l])=>{const n=of(k).length,w=turnOf(k).length;return `<button data-act="rtab" data-k="${k}" aria-pressed="${rTab===k}" ${n?'':'disabled'}>${l} · ${n}${w?` <span class="chip on">내 차례 ${w}</span>`:''}</button>`}).join('')}</div>`;
- if(rTab==='c')return tabs+vChkReview();
+ const tabs=`<div class="sub" role="group" aria-label="목표합의서 구분">${RTABS.filter(([k])=>of(k).length).map(([k,l])=>{const n=of(k).length,w=turnOf(k).length;return `<button data-act="rtab" data-k="${k}" aria-pressed="${rTab===k}">${l} · ${n}${w?` <span class="chip on">내 차례 ${w}</span>`:''}</button>`}).join('')}</div>`;
+ if(rTab==='c')return tabs+vChkReview();if(rTab==='e')return tabs+vRate();
  // 탭 안 상태 필터: 내 차례 / 진행 중(다른 사람 차례 · 수정 요청) / 확정
  const tab=of(rTab),FL=[['all','전체',()=>true],['turn','내 차례',myTurn],['prog','진행 중',a=>!myTurn(a)&&agr[a].st!=='done'],['done','확정',a=>agr[a].st==='done']];
  const all=tab.filter(FL.find(f=>f[0]===rFlt)[2]),wait=all.filter(myTurn);
@@ -941,7 +959,7 @@ function vReview(){const mine=allAids().filter(inMyChain).filter(a=>agr[a]?.st&&
  const btn=a=>`<button data-act="pick" data-id="${esc(a)}" data-q="${esc(qs(a))}" aria-current="${a===aid}" ${!rqq||qs(a).includes(rqq)?'':'hidden'}><b>${esc(meta(a).title)}</b><small>${esc(meta(a).dept)} ${esc(meta(a).team)}</small><div class="chips">${stChip(a)}${myTurn(a)?'<span class="chip on">내 차례</span>':''}</div></button>`;
  const box=myTurn(aid)?`<div class="decide"><b>${hr?'경영관리팀 검토':last?'최종 컨펌':'컨펌'}</b><p class="note" style="margin:4px 0 8px">수정 요청 기준: 연결 불명확 · 산식 불명확 · 측정 불가 · 데이터 없음 · 통제 불가</p><label for="evMsg" class="lab">수정 요청 사항 (수정을 요청할 때만)</label><textarea id="evMsg" class="sm"></textarea><div class="bar"><button class="btn ghost warn-t" data-act="decide" data-ok="">수정 요청</button><button class="btn" data-act="decide" data-ok="1">${hr?'검토 완료':last?'최종 확정':'컨펌'}</button></div></div>`:'';
  return tabs+flt+`<div class="team"><div><p class="lab">내 차례 ${wait.length}건 · 표시 ${all.length}건</p><input id="rq" type="search" value="${esc(rq)}" placeholder="이름 · 부서 · 팀 검색" aria-label="목표합의서 검색" autocomplete="off" style="margin-bottom:8px"><div class="mlist" id="rlist">${[...wait,...all.filter(a=>!wait.includes(a))].map(btn).join('')}</div></div><div>${agrRead(aid)}${box}</div></div>`}
-function vAdmin(){const tabs=[['prog','목표합의 현황'],['chk','분기 점검'],...(master?[['ev','연말 평가'],['acct','계정 관리'],['org','조직 · 대상자'],['cfg','일정 · 설정'],['sec','보안 기록']]:[])];if(!tabs.some(t=>t[0]===aTab))aTab='prog';
+function vAdmin(v){const tabs={admin:[['prog','목표합의'],['chk','분기 점검'],...(master?[['ev','연말 평가']]:[])],staff:[['acct','계정'],['org','컨펌 라인 · 대상자']],conf:[['cfg','일정 · 설정'],['sec','보안 기록']]}[v];if(!tabs.some(t=>t[0]===aTab))aTab=tabs[0][0];
  return `<div class="sub" role="group" aria-label="관리자 메뉴">${tabs.map(([k,l])=>`<button data-act="atab" data-k="${k}" aria-pressed="${aTab===k}">${l}</button>`).join('')}</div>`+(aTab==='prog'?aProg():aTab==='chk'?aChk():aTab==='ev'?aEval():aTab==='acct'?aAcct():aTab==='org'?aOrg():aTab==='sec'?aSec():aCfg())}
 // 부서별 진행률과 평균 처리 일수(컨펌 요청 → 최종 확정)
 // 긴 명단: table[data-pg]를 한 번에 10명씩 보여 준다. 줄은 모두 그려 두고 가리기만 해서 검색 · 인쇄 · 복사는 전체가 대상이다
@@ -956,14 +974,14 @@ function paged(){for(const t of document.querySelectorAll('table[data-pg]')){con
  b.innerHTML=`<span class="lab" aria-live="polite">${on.length?`${on.length<rows.length?'검색 결과 ':''}${on.length}${t.dataset.unit||'명'} 중 ${n*sz+1} ~ ${Math.min(on.length,(n+1)*sz)}`:'찾는 내용이 없습니다'}</span>${btn(-1,'이전',!n)}<span>${n+1} / ${last+1}</span>${btn(1,'다음',n===last)}<select id="pgs-${k}" data-pgs="${k}" aria-label="한 번에 볼 인원">${[10,20,50,999].map(v=>`<option value="${v}" ${v===sz?'selected':''}>${v===999?'모두 보기':v+(t.dataset.unit||'명')+'씩 보기'}</option>`).join('')}</select>`}}
 function deptStats(){const rows=DIVS.map(dv=>{const ids=allAids().filter(a=>meta(a).dept===dv),n=ids.length,c=k=>ids.filter(a=>(agr[a]?.st||'draft')===k).length,ok=c('done');
   const ds=ids.filter(a=>agr[a]?.st==='done'&&agr[a].decidedAt&&agr[a].log?.at(-1)?.act!=='변경 취소').map(a=>{const r=stepTimes(agr[a]).req;return r?(agr[a].decidedAt-r)/864e5:null}).filter(x=>x!=null);
-  return `<tr><td><b>${esc(dv)}</b></td><td class="r">${n}</td><td class="r">${c('draft')}</td><td class="r">${c('review')}</td><td class="r">${c('rejected')}</td><td class="r">${ok}</td><td style="min-width:140px"><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div><small>${n?Math.round(ok/n*100):0}%</small></td><td class="r">${ds.length?(ds.reduce((x,y)=>x+y,0)/ds.length).toFixed(1)+'일':'-'}</td></tr>`}).join('');
+  return `<tr><td style="white-space:nowrap"><b>${esc(dv)}</b></td><td class="r">${n}</td><td class="r">${c('draft')}</td><td class="r">${c('review')}</td><td class="r">${c('rejected')}</td><td class="r">${ok}</td><td style="min-width:90px"><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div><small>${n?Math.round(ok/n*100):0}%</small></td><td class="r">${ds.length?(ds.reduce((x,y)=>x+y,0)/ds.length).toFixed(1)+'일':'-'}</td></tr>`}).join('');
  return `<div class="panel"><div class="tblhead"><h2>부서별 진행률</h2></div><div class="scroll"><table class="stack"><thead><tr><th>부서</th><th class="r">합의서</th><th class="r">미작성 · 작성 중</th><th class="r">컨펌 중</th><th class="r">수정 요청</th><th class="r">확정</th><th>확정률</th><th class="r">평균 처리 일수</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note" style="margin-bottom:0">평균 처리 일수는 확정된 합의서의 마지막 컨펌 요청부터 최종 확정까지 걸린 날입니다.</p></div>`}
 function aProg(){const grp=[['부문 목표합의서',DIVS.map(d=>'d_'+d)],['팀 목표합의서',TEAMS.map(t=>'t_'+t)],['리더 · 개인 목표합의서',roster().map(r=>'p_'+r.id)]];
  const st=(l,ids)=>{const n=ids.length,ok=ids.filter(a=>agr[a]?.st==='done').length;return `<div class="panel stat"><div class="lab">${l} 확정</div><div class="v">${ok}<small> / ${n}</small></div><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div></div>`};
  const wait=allAids().filter(a=>agr[a]?.st==='review'&&lines[a]?.chain?.[agr[a].step]==='HR'&&lines[a]?.author!==me).length;
  return `<div class="noprint pqr"><input id="pq" type="search" value="${esc(pq)}" placeholder="이름 · 부서 · 팀으로 합의서 찾기" aria-label="합의서 검색" autocomplete="off" style="max-width:320px"></div><div class="stats4">${grp.map(([l,ids])=>st(l.replace(' 목표합의서',''),ids)).join('')}<div class="panel stat"><div class="lab">경영관리팀 검토 대기</div><div class="v">${wait}<small> 건</small></div></div></div><div class="cfg2 wide">${deptStats()}`+
  grp.map(([l,ids],gi)=>`<div class="panel"><div class="tblhead"><h2>${l}</h2>${gi===0?'<button class="btn ghost sm" data-act="copy">엑셀용 KPI 표 복사</button>':''}${master&&ids.some(a=>agr[a])?`<button class="btn ghost sm warn-t" data-act="resetAll" data-id="${'dtp'[gi]}">전체 초기화</button>`:''}</div>${ids.length?`<div class="scroll"><table class="stack dn" ${gi===2?'data-pg="prog"':''}><thead><tr><th>합의서</th><th>작성자</th><th>상태</th><th class="r">항목 수</th><th>마지막 저장</th><th></th></tr></thead><tbody>${ids.map(a=>{const m=meta(a),d=agr[a],q=[m.title,m.dept,m.team,nm(m.author)].join(' ').toLowerCase();return `<tr data-q="${esc(q)}" ${!pq.trim()||q.includes(pq.trim().toLowerCase())?'':'hidden'}><td><b>${esc(m.k==='div'?m.dept:m.k==='team'?m.team:nm(m.author))}</b>${m.k==='leader'||m.k==='member'?` <span class="lab">${esc(m.team)} · ${esc(m.kind)}</span>`:''}</td><td>${esc(nm(m.author))}</td><td>${stChip(a)}</td><td class="r">${d?.items?.length||0}</td><td>${d?.at?new Date(d.at).toLocaleDateString('ko'):'-'}</td><td style="white-space:nowrap">${d?`<button class="btn ghost sm" data-act="detail" data-id="${esc(a)}">상세</button>`:''} ${d&&!isOpen(d)&&!(m.author===me&&(d.st==='done'||!master))?`<button class="btn ghost sm" data-act="reopen" data-id="${esc(a)}">되돌리기</button>`:''}${d&&d.st!=='done'&&agrver[a]?.list?.length&&(master||m.author!==me)?` <button class="btn ghost sm" data-act="unchange" data-id="${esc(a)}">변경 취소</button>`:''}${d?.st==='review'&&!myTurn(a)&&m.author!==me?` <button class="btn ghost sm" data-act="proxy" data-id="${esc(a)}">대리 승인</button>`:''}${d&&master?` <button class="btn ghost sm warn-t" data-act="reset" data-id="${esc(a)}">초기화</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">대상자 관리에서 임직원을 추가해 주세요.</p>'}</div>${gi===0?'</div>':''}`).join('')+
- `<p class="note">‘되돌리기’는 작성자가 다시 고칠 수 있게 수정 요청 상태로 바꿉니다. 확정된 합의서는 되돌리기 전 내용이 ‘변경 이력’에 남고, ‘변경 취소’를 누르면 마지막 확정본으로 돌아갑니다. ‘초기화’는 마스터관리자만 할 수 있고, 입력 내용을 지워 미작성으로 되돌립니다. 본인의 확정된 합의서는 다른 관리자가 되돌립니다. 2분기 목표 변경 요청은 ‘분기 점검’에서 처리합니다. 경영관리팀 검토 차례인 합의서는 ‘검토함’ 메뉴에서 처리합니다.</p>`}
+ `<p class="note">‘되돌리기’는 작성자가 다시 고칠 수 있게 수정 요청 상태로 바꿉니다. 확정된 합의서는 되돌리기 전 내용이 ‘변경 이력’에 남고, ‘변경 취소’를 누르면 마지막 확정본으로 돌아갑니다. ‘초기화’는 마스터관리자만 할 수 있고, 입력 내용을 지워 미작성으로 되돌립니다. 본인의 확정된 합의서는 다른 관리자가 되돌립니다. 2분기 목표 변경 요청은 ‘분기 점검’에서 처리합니다. 경영관리팀 검토 차례인 합의서는 ‘검토함’에서 처리합니다.</p>`}
 function detail(aid){$('#mbody').innerHTML=agrRead(aid)+`<div class="bar" style="position:static;background:none"><button class="btn" data-act="close">닫기</button></div>`;$('#modal').hidden=false}
 
 function profFields(o){const opt=(list,v)=>(v&&!list.includes(v)?[v,...list]:list).map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>`).join('');
@@ -1040,7 +1058,7 @@ function aOrg(){rf=rf||{id:null,prod:[]};const ed=roster().some(r=>r.id===rf.id)
  <h3 class="fh">팀장 (팀)</h3><div class="form">${TEAMS.map(t=>`<div><label>${esc(t)} <span class="lab">${esc(divOf(t))}</span></label>${pickBox('lead:'+t,cfg.lead[t])}</div>`).join('')}</div></div>
  <div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>${ed?'대상자 수정':'대상자 추가'} <span class="lab">리더 · 개인 목표합의서 작성자</span></h2></div><div class="form">
  <div><label>임직원</label>${pickBox('person',rf.id)}</div>
- <div style="grid-column:span 2"><label>임직원 정보 <span class="lab">계정 관리에서 수정</span></label><p class="note" style="margin:8px 0 0">${pf?(pf.dept?`${esc(pf.dept)} ${esc(pf.team)} · ${esc(pf.pos||'직급 미입력')} · ${esc(pf.type)} → ${isLeadT(pf.type)?'리더':'개인'} 목표합의서`:'부서 · 팀 정보가 없습니다. 계정 관리 → 정보 수정에서 먼저 넣어 주세요.'):'임직원을 고르면 계정 관리에 넣은 정보가 표시됩니다.'}</p></div>
+ <div style="grid-column:span 2"><label>임직원 정보 <span class="lab">계정 탭에서 수정</span></label><p class="note" style="margin:8px 0 0">${pf?(pf.dept?`${esc(pf.dept)} ${esc(pf.team)} · ${esc(pf.pos||'직급 미입력')} · ${esc(pf.type)} → ${isLeadT(pf.type)?'리더':'개인'} 목표합의서`:'부서 · 팀 정보가 없습니다. 계정 탭 → 정보 수정에서 먼저 넣어 주세요.'):'임직원을 고르면 계정 탭에 넣은 정보가 표시됩니다.'}</p></div>
  <div><button class="btn" data-act="addR" ${rf.id?'':'disabled'}>${ed?'수정 저장':'대상자 추가'}</button>${ed?' <button class="btn ghost" data-act="cancelR">취소</button>':''}</div></div>
  ${lab?`<fieldset style="margin-top:14px;border:1px solid var(--line);border-radius:8px"><legend class="lab">제품 담당 (고르면 KPI : 제품 : 상시 = 8 : 1 : 1)</legend><div class="chips">${PRODUCTS.map(p=>`<label class="chip" style="cursor:pointer"><input type="checkbox" data-prod="${esc(p)}" ${rf.prod.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}</div></fieldset>`:''}</div>
  <div class="panel"><div class="tblhead"><h2>대상자 ${roster().length}명</h2>${pgFind('org','이름 · 부서 · 팀 검색')}</div>${roster().length?`<div class="scroll"><table class="stack dn" data-pg="org"><thead><tr><th>이름</th><th>부서 · 팀</th><th>직책</th><th>합의서</th><th>성과 구성</th><th>제품 담당</th><th>컨펌 라인</th><th></th></tr></thead><tbody>${roster().map(r=>`<tr data-q="${esc(pgKey(r))}"><td><b>${esc(nm(r.id))}</b></td><td>${esc(deptTxt(r))}</td><td>${esc(r.type||'팀원')}</td><td>${isLeadT(r.type)?'리더':'개인'}</td><td>${mixTxt(r)}</td><td>${esc((r.prod||[]).join(', ')||'-')}</td><td class="lab">${chainOf('p_'+r.id).map(who).map(esc).join(' → ')||'<span class="warn">미설정</span>'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editR" data-id="${esc(r.id)}">수정</button> <button class="btn ghost sm" data-act="delR" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 등록된 대상자가 없습니다. 위에서 임직원을 검색해 추가해 주세요.</p>'}</div>`}
@@ -1053,7 +1071,7 @@ function aCfg(){cfgD=cfgD||clone({title:cfg.title,stages:cfg.stages,metrics:cfg.
  <tr><td><b>② 1차 평가</b></td><td>${D('evd.firstFrom',cfgD.evd.firstFrom)}</td><td>${D('evd.firstDue',cfgD.evd.firstDue)}</td></tr>
  <tr><td><b>③ 2차 평가</b></td><td>${D('evd.secondFrom',cfgD.evd.secondFrom)}</td><td>${D('evd.secondDue',cfgD.evd.secondDue)}</td></tr></tbody></table></div>
  <p class="note">자기평가는 단계별 일정의 ‘연말 평가’ 시작일부터 열립니다. 제출한 자기평가는 마감일까지만 본인이 고칠 수 있고, 마감일이 비어 있으면 제출 후 바로 잠깁니다.</p></div>
- <div class="panel"><div class="tblhead"><h2>상단 메뉴 ON · OFF</h2></div>${Object.entries(MENU).map(([k,l])=>`<div class="mrow"><button class="sw" role="switch" aria-checked="${menuOn(k)}" aria-label="${l} 메뉴" data-act="togMenu" data-k="${k}" ${busy?'disabled':''}>${menuOn(k)?'ON':'OFF'}</button><b>${l}</b><span class="lab">${menuOn(k)?'모든 직원에게 보입니다':'숨김 · 마스터관리자만 볼 수 있습니다'}</span></div>`).join('')}<p class="note">누르면 바로 적용됩니다. OFF로 하면 직원과 일반관리자는 메뉴를 볼 수 없고 저장 · 제출도 막힙니다. 작성한 내용은 지워지지 않습니다. ‘검토함’의 컨펌은 계속할 수 있습니다.</p></div></div>
+ <div class="panel"><div class="tblhead"><h2>메뉴 ON · OFF</h2></div>${Object.entries(MENU).map(([k,l])=>`<div class="mrow"><button class="sw" role="switch" aria-checked="${menuOn(k)}" aria-label="${l} 메뉴" data-act="togMenu" data-k="${k}" ${busy?'disabled':''}>${menuOn(k)?'ON':'OFF'}</button><b>${l}</b><span class="lab">${menuOn(k)?'모든 직원에게 보입니다':'숨김 · 마스터관리자만 볼 수 있습니다'}</span></div>`).join('')}<p class="note">누르면 바로 적용됩니다. OFF로 하면 직원과 일반관리자는 메뉴를 볼 수 없고 저장 · 제출도 막힙니다. 작성한 내용은 지워지지 않습니다. ‘검토함’의 컨펌은 계속할 수 있습니다.</p></div></div>
  <details class="panel" ${cfgM?'open':''} id="cfgM"><summary><h2>전사 목표지표</h2> <span class="lab">별첨 1 · ${cfgD.metrics.length}개 중 2027 목표 ${cfgD.metrics.filter(x=>trim(x.y27)).length}개 입력 · 눌러서 펼치기 / 접기</span></summary><div class="scroll"><table class="stack cr"><thead><tr><th>전략</th><th>지표</th><th>2025 실적</th><th>2026 실적(전망)</th><th>2027 목표</th></tr></thead><tbody>${cfgD.metrics.map((x,i)=>`<tr><td>${esc(STRAT.find(s=>s.k===x.s)?.name)}</td><td><b>${esc(x.name)}</b><br><span class="lab">${esc(x.formula)}</span></td>${['y25','y26','y27'].map(k=>`<td><input type="text" data-c="metrics.${i}.${k}" value="${esc(x[k])}" aria-label="${esc(x.name)} ${k}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
  <div class="bar"><button class="btn ghost" data-act="resetCfg">되돌리기</button><button class="btn" data-act="saveCfg" ${busy?'disabled':''}>설정 저장</button></div></div>`}
 
@@ -1062,15 +1080,17 @@ function needIds(){const s=new Set([me,cfg?.ceo,...Object.values(cfg?.div||{}),.
 async function loadNames(){if(!user)return;const ids=needIds().filter(i=>!names[i]?.name);if(!ids.length)return;try{const ps=await user.profiles(ids);let ch=false;for(const i of ids)if(ps[i]){names[i]=ps[i];ch=true}if(ch)render()}catch{}}
 let listKey=''; // 검토함 · 평가 명단의 스크롤 위치를 이어 갈지 판단
 function render(){if(mustPw)return;
- const rv=master||Object.values(lines).some(l=>(l.chain||[]).includes(me)),on=!!db&&!!cfg;
+ const on=!!db&&!!cfg,rv=master||Object.values(lines).some(l=>(l.chain||[]).includes(me))||(on&&rateList().length>0);
  if(me&&names[me]){const w=$('#who'),p=names[me],tp=[p.team,p.pos].filter(Boolean).join(' · ');w.hidden=false;w.innerHTML=`<b>${esc(p.name||'')}</b> ${esc(p.loginId||'')}${tp?` · ${esc(tp)}`:''}<small>${admin?ROLE[master?'master':'normal']:rv?'컨펌자':'직원'}</small>`}
- for(const a of document.querySelectorAll('nav a'))a.hidden=!on||(a.dataset.v==='review'&&!rv)||(a.dataset.v==='admin'&&!admin)||shut(a.dataset.v),a.classList.toggle('off',!!MENU[a.dataset.v]&&!menuOn(a.dataset.v));
- const v=(view==='review'&&!rv)||(view==='admin'&&!admin)?'home':view;
+ const pn=on?perfNow():'mine',G={mine:!on||!isSubj()||shut(pn),review:!rv,admin:!admin,staff:!master,conf:!master};$('nav').hidden=!on;$('#grpAdm').hidden=!admin;$('nav a[data-v="mine"]').href='#'+pn;
+ for(const a of document.querySelectorAll('nav a'))a.hidden=!on||!!G[a.dataset.v];
+ const v=(view==='review'&&!rv)||(view==='admin'&&!admin)||(['staff','conf'].includes(view)&&!master)?'home':view;
  // 검토함 메뉴 · 브라우저 탭 제목에 내 차례 건수 표시
- const turn=on?allAids().filter(myTurn).length+chkTurns().length:0,ra=$('nav a[data-v="review"]');ra.innerHTML='검토함'+(turn?` <span class="dot nb" aria-label="내 차례 ${turn}건">${turn}</span>`:'');document.title=(turn?`(${turn}) `:'')+'임직원 성과관리';
- document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===(v==='tree'||v==='check'?'mine':v==='rate'?'eval':v)?'page':'false'));
- const app=$('#app'),HERO={home:['My Work','나의 진행현황','지금 처리할 목표합의서 · 컨펌 · 평가를 한곳에 모았습니다. 항목을 누르면 해당 화면으로 갑니다.'],strategy:['Beyond BYDA 2027','전사 전략 · 일정','바이다의 비전 · 미션 · 핵심가치와 2027 KPI 운영 일정을 보여 줍니다. 지금 어느 단계인지 확인하세요.'],mine:['Goal Agreement','목표합의서','내가 작성할 목표합의서입니다. KPI와 마일스톤을 적고 컨펌을 요청하며, 컨펌이 어디까지 진행됐는지도 여기서 봅니다.'],rate:['Year-end Review','연말 평가','내가 1차 · 2차 평가자인 대상자의 자기평가를 읽고 지표별로 채점합니다. 평가자는 목표합의서 컨펌 라인에서 자동으로 정해집니다.'],eval:['Year-end Review','연말 평가','한 해의 성과 · 역량 · 태도를 돌아보는 자기평가와 1차 · 2차 평가를 진행합니다. 성과는 목표합의서의 KPI를 기준으로 씁니다.'],check:['Quarterly Check','분기 점검','분기마다 KPI별 진척을 짧게 적고 1차 평가자와 확인합니다. 2분기에는 목표 변경도 요청할 수 있습니다.'],tree:['KPI Cascade','목표합의서','전사 → 부문 → 팀으로 이어지는 KPI를 봅니다. 내가 속한 부문 · 팀의 목표합의서와 컨펌 상태를 확인할 수 있습니다.'],review:['Review','검토함','내가 컨펌할 차례인 목표합의서를 검토하고 컨펌하거나 수정을 요청합니다. 수정을 요청할 때는 고칠 내용을 적어 주세요.'],admin:['Admin','관리자 메뉴','경영관리팀 전용 화면입니다. 계정 · 조직 · 컨펌 라인과 일정을 설정하고 목표합의 · 평가 진행 현황을 관리합니다.']}[v];
- $('#hero').hidden=!db;$('#heroEye').textContent=HERO[0];$('#heroT').textContent=HERO[1];$('#cycle').textContent=HERO[2];
+ const turn=on?allAids().filter(myTurn).length+chkTurns().length+rateTodo().length:0,ra=$('nav a[data-v="review"]');ra.querySelector('.dot')?.remove();ra.insertAdjacentHTML('beforeend',turn?`<span class="dot nb" aria-label="내 차례 ${turn}건">${turn}</span>`:'');document.title=(turn?`(${turn}) `:'')+'임직원 성과관리';
+ document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===(v==='check'||v==='eval'?'mine':v==='tree'?'strategy':v)?'page':'false'));
+ {const n=$('nav'),c=n.querySelector('[aria-current=page]');if(c&&n.scrollWidth>n.clientWidth)n.scrollLeft=c.offsetLeft-40} // 좁은 화면: 지금 메뉴가 보이게
+ const app=$('#app'),HERO={home:['나의 진행현황','지금 할 일을 한곳에 모았습니다. 누르면 바로 그 화면으로 갑니다.'],strategy:['전사 · 팀 목표','비전과 2027 전략, KPI 운영 일정입니다.'],tree:['전사 · 팀 목표','전사 → 부문 → 팀으로 이어지는 KPI입니다.'],mine:['내 성과관리','KPI와 마일스톤을 적고 컨펌을 요청합니다.'],check:['내 성과관리','분기마다 KPI별 진척을 짧게 적습니다.'],eval:['내 성과관리','한 해의 성과 · 역량 · 태도를 돌아보고 자기평가를 씁니다.'],review:['검토함','내가 컨펌 · 확인 · 평가할 것을 모두 여기서 처리합니다.'],admin:['전체 진행현황','목표합의 · 분기 점검 · 연말 평가가 어디까지 됐는지 보고 대신 처리합니다.'],staff:['직원 · 조직','계정을 만들고 컨펌 라인과 대상자를 정합니다.'],conf:['설정 · 기록','일정 · 메뉴 · 전사 지표를 정하고 보안 기록을 봅니다.']}[v];
+ $('#hero').hidden=!db;$('#heroT').textContent=HERO[0];$('#cycle').textContent=HERO[1];
  if(!db||!cfgOk)return;
  if(!cfg){app.innerHTML=master?`<div class="panel empty"><h2>KPI가 아직 설정되지 않았습니다</h2><p>기본 일정으로 시작한 뒤 계정 · 조직 · 대상자를 등록합니다.</p><p style="margin-top:18px"><button class="btn" data-act="init">기본 설정으로 시작</button></p></div>`:empty('KPI가 아직 준비되지 않았습니다','경영관리팀에서 KPI를 열면 이 화면에서 작성할 수 있습니다.');return}
  subAgr();subChk();
@@ -1078,7 +1098,7 @@ function render(){if(mustPw)return;
  const ae=document.activeElement,fp=ae?.dataset?.p,fc=ae?.dataset?.ctx,fid=ae?.id,s0=ae?.selectionStart,s1=ae?.selectionEnd,keepMsg=$('#evMsg')?.value;
  if(!$('#modal').hidden&&ae&&$('#modal').contains(ae))return;
  const lk=[v,rTab,rFlt,crq].join(),l0=$('.team .mlist'),ly=l0&&lk===listKey?l0.scrollTop:null;listKey=lk;
- app.innerHTML=shut(v)?empty(`${MENU[menuOf[v]]} 메뉴를 잠시 닫았습니다`,'기준을 다시 정비하고 있습니다. 작성한 내용은 그대로 보관되어 있으며, 준비가 끝나면 다시 열립니다.'):v==='home'?vHome():v==='strategy'?vStrategy():v==='mine'?agrTabs(v)+vMine():v==='check'?agrTabs(v)+vCheck():v==='tree'?agrTabs(v)+vTree():v==='eval'?evTabs(v)+vEval():v==='rate'?evTabs(v)+vRate():v==='review'?vReview():vAdmin();
+ app.innerHTML=shut(v)?empty(`${MENU[menuOf[v]]} 메뉴를 잠시 닫았습니다`,'기준을 다시 정비하고 있습니다. 작성한 내용은 그대로 보관되어 있으며, 준비가 끝나면 다시 열립니다.'):v==='home'?vHome():v==='strategy'?coTabs(v)+vStrategy():v==='tree'?coTabs(v)+vTree():v==='mine'?perfTabs(v)+vMine():v==='check'?perfTabs(v)+vCheck():v==='eval'?perfTabs(v)+vEval():v==='review'?vReview():vAdmin(v);
  const l1=$('.team .mlist');if(l1){const c=l1.querySelector('[aria-current=true]');if(ly!=null)l1.scrollTop=ly;else if(c)l1.scrollTop=c.offsetTop-l1.offsetTop-l1.clientHeight/2}
  paged();
  if(keepMsg&&$('#evMsg'))$('#evMsg').value=keepMsg;
@@ -1152,7 +1172,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
    catch(er){toast(er.code==='auth/user-not-found'?'이 ID의 로그인 계정이 없습니다.':er.code==='auth/too-many-requests'?'요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.':failMsg(er,'메일을 보내지 못했습니다.'))}})}
  else if(a==='togAdm'){const u=(allUsers||[]).find(x=>x.id===id);if(!u||id===me||!master)return;const now=admins.get(id)||'';
   const opt=(k,l,t)=>`<label class="mrow" style="align-items:flex-start;flex-wrap:nowrap;cursor:pointer"><input type="radio" name="adm" value="${k}" ${now===k?'checked':''} style="margin-top:4px"><span><b>${l}</b><br><span class="lab">${t}</span></span></label>`;
-  confirmBox('관리자 권한',`<p><b>${esc(u.name)}</b> 님(${esc(u.loginId||'')})의 권한을 고르세요.</p>${opt('master',ROLE.master,'모든 관리자 메뉴: 계정 · 비밀번호 재설정, 조직 · 일정 · 메뉴 설정, 연말 평가 점수, 경영관리팀 검토, 관리자 지정')}${opt('normal',ROLE.normal,'관리자 메뉴의 목표합의 현황 · 분기 점검만')}${opt('','관리자 아님','직원 화면만')}<p class="note">바뀐 화면은 그 사람이 다시 로그인하면 보입니다.</p>`,'저장',async()=>{const r=$('#mbody input[name=adm]:checked')?.value??'';if(r===now)return;if(r&&u.disabled)return toast('사용 중지된 계정은 관리자로 지정할 수 없습니다.');
+  confirmBox('관리자 권한',`<p><b>${esc(u.name)}</b> 님(${esc(u.loginId||'')})의 권한을 고르세요.</p>${opt('master',ROLE.master,'모든 관리 메뉴: 계정 · 비밀번호 재설정, 조직 · 일정 · 메뉴 설정, 연말 평가 점수, 경영관리팀 검토, 관리자 지정')}${opt('normal',ROLE.normal,'전체 진행현황의 목표합의 · 분기 점검만')}${opt('','관리자 아님','직원 화면만')}<p class="note">바뀐 화면은 그 사람이 다시 로그인하면 보입니다.</p>`,'저장',async()=>{const r=$('#mbody input[name=adm]:checked')?.value??'';if(r===now)return;if(r&&u.disabled)return toast('사용 중지된 계정은 관리자로 지정할 수 없습니다.');
    try{const T=k=>ROLE[k]||'관리자 아님',d=db.doc('admins/'+id);await secLog('관리자 권한 변경',['admins/'+id],`${u.name} (${u.loginId||''}): ${T(now)} → ${T(r)}`,b=>r?b.set(d,{on:'true',role:r}):b.delete(d));toast(r?`${u.name} 님을 ${ROLE[r]}로 지정했습니다.`:`${u.name} 님의 관리자 권한을 해제했습니다.`)}catch(er){toast(errMsg(er))}})}
  else if(a==='togMenu'){const k=b.dataset.k,on=!menuOn(k),go=()=>setCfg({menu:{...cfg.menu,[k]:on}},`${MENU[k]} 메뉴를 ${on?'열었습니다':'닫았습니다'}.`);
   on?go():confirmBox(`${MENU[k]} 메뉴를 닫을까요?`,`<p>직원과 일반관리자 화면에서 <b>${MENU[k]}</b> 메뉴가 바로 사라집니다. 지금 작성 중이던 사람은 저장하지 못하니 미리 알려 주세요. 저장된 내용은 지워지지 않습니다.</p>`,'메뉴 닫기',go)}
@@ -1180,11 +1200,12 @@ else if(a==='mineSel'){mineSel=id;render();window.scrollTo({top:0})}
  else if(a==='evReset')evReset(id);
  else if(a==='reset')askReset([id],meta(id).title+'를');
  else if(a==='resetAll'){const k=id;askReset(allAids().filter(x=>x[0]===k),{d:'부문 목표합의서를 모두',t:'팀 목표합의서를 모두',p:'리더 · 개인 목표합의서를 모두'}[k])}
+ else if(a==='lnb'){const off=document.body.classList.toggle('nolnb');b.setAttribute('aria-expanded',!off);try{localStorage.nolnb=off?'1':''}catch{}}
  else if(a==='atab'){aTab=b.dataset.k;render()}
  else if(a==='rtab'){if($('#evMsg'))$('#evMsg').value='';rTab=b.dataset.k;sel=null;render()}
  else if(a==='print')print();
  else if(a==='rflt'){if($('#evMsg'))$('#evMsg').value='';rFlt=b.dataset.k;sel=null;render()}
- else if(a==='go'){const v=b.dataset.v;if(v==='review'){rTab=id[0];rFlt='all';if(rTab==='c'){crsel=id.slice(2);crq=cQ(crsel)}else sel=id}else if(v==='check'){cq=cQ(id);csel=cAid(id)}else if(v==='mine')mineSel=id;else if(v==='rate')rsel=id;location.hash==='#'+v?render():location.hash=v}
+ else if(a==='go'){const v=b.dataset.v;if(v==='review'){rTab=id[0];rFlt='all';if(rTab==='c'){crsel=id.slice(2);crq=cQ(crsel)}else sel=id}else if(v==='check'){cq=cQ(id);csel=cAid(id)}else if(v==='mine')mineSel=id;else if(v==='rate'){rsel=id;rTab='e'}location.hash==='#'+v?render():location.hash=v}
  else if(a==='close')closeModal();
  else if(a==='ok'){const f=confirmBox.fn;closeModal();f&&f()}
  else if(a==='detail')detail(id);
@@ -1211,7 +1232,7 @@ else if(a==='mineSel'){mineSel=id;render();window.scrollTo({top:0})}
  else if(a==='init'){busy=true;try{if((await db.doc('config/main').get({source:'server'})).exists){busy=false;return toast('이미 저장된 설정이 있습니다. 새로고침해 주세요.')}await secLog('설정 변경',['config/main'],'기본 설정으로 시작',b=>b.set(db.doc('config/main'),clone(DEF)));toast('기본 설정으로 KPI를 열었습니다.')}catch(er){toast(errMsg(er))}busy=false}
  else if(a==='unpick'){const k=b.dataset.k;if(k==='person')rf.id=null,rf.prod=[];else orgSet(k,null);render()}
  else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){const ex=roster().find(r=>r.id===id);rf={id,prod:ex?.prod||[]};render()}else orgSet(k,id)}
- else if(a==='addR'){if(!rf.id)return;const pf=profOfUser(rf.id);if(!pf.dept)return toast('계정 관리 → 정보 수정에서 부서 · 팀을 먼저 넣어 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,...pf,prod:rf.prod});rf=null;setCfg({roster:list},ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
+ else if(a==='addR'){if(!rf.id)return;const pf=profOfUser(rf.id);if(!pf.dept)return toast('계정 탭 → 정보 수정에서 부서 · 팀을 먼저 넣어 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,...pf,prod:rf.prod});rf=null;setCfg({roster:list},ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
  else if(a==='cancelR'){rf=null;render()}
  else if(a==='editA'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;af={...AF0(),...profOfUser(id),dual:!!profOfUser(id).dept2,uid:id,name:u.name||'',id:u.loginId||''};if(!af.dept){af.dept='관리부';af.team='경영관리팀'}render();window.scrollTo({top:0})}
  else if(a==='cancelA'){af=AF0();render()}
@@ -1268,7 +1289,8 @@ document.addEventListener('pointerdown',closeHits);document.addEventListener('fo
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.dataset?.search)document.getElementById('hits-'+e.target.dataset.search).innerHTML=''});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
-function route(){const h=location.hash.slice(1);view=['home','strategy','mine','check','tree','eval','rate','review','admin'].includes(h)?h:'home';render();window.scrollTo({top:0})}
+function route(){const h=location.hash.slice(1);if(h==='rate')rTab='e'; // 평가하기는 검토함 안에 있다
+ view=h==='rate'?'review':['home','strategy','mine','check','tree','eval','review','admin','staff','conf'].includes(h)?h:'home';render();window.scrollTo({top:0})}
 function enter(){const a=$('#app'),hr=$('#hero .wrap');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(enter.t);enter.t=setTimeout(()=>a.classList.remove('enter'),1200);if(hr){hr.replaceWith(hr.cloneNode(true))}}
 // 유리 상단 바: 차지하는 높이를 재고, 가장자리에서 뒤 화면이 휘어 보이는 굴절 지도를 크기에 맞게 그린다 (굴절은 크롬 · 엣지만, 그 밖의 브라우저는 흐림만)
 function glassBar(){const t=$('.top'),f=$('#lensMap'),lens=!!navigator.userAgentData?.brands?.some(b=>b.brand==='Chromium');let pw=0,ph=0;
@@ -1278,6 +1300,7 @@ function glassBar(){const t=$('.top'),f=$('#lensMap'),lens=!!navigator.userAgent
    const e=Math.max(0,1-d/E)**2,nx=l?ax/l:qx>qy?1:0,ny=l?ay/l:qx>qy?0:1;D[k]=128-Math.sign(px)*nx*e*127;D[k+1]=128-Math.sign(py)*ny*e*127;D[k+2]=128;D[k+3]=255}
   x.putImageData(im,0,0);f.setAttribute('width',w);f.setAttribute('height',h);f.setAttribute('href',c.toDataURL());t.classList.add('lens')}).observe(t)}
 glassBar();
+try{if(localStorage.nolnb){document.body.classList.add('nolnb');$('.lnbt').setAttribute('aria-expanded','false')}}catch{}
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length||pendN){e.preventDefault();e.returnValue=''}});
 
