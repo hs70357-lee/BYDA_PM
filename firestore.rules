@@ -2,9 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // KPI 관리자: admins/{uid} 문서가 있는 계정 (이메일은 누구나 같은 주소로 가입할 수 있어 기준으로 쓰지 않는다)
+    // 사용 중지(users.disabled)한 계정은 관리자여도 막는다
+    function stopped() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().get('disabled', false) == true;
+    }
     function isAdmin() {
       return request.auth != null
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid)) && !stopped();
     }
     // 마스터관리자: 전체 권한. 일반관리자(role 'normal')는 목표합의서 · 분기 점검만 관리한다 (role이 없는 예전 문서는 마스터)
     function isMaster() {
@@ -76,7 +80,9 @@ service cloud.firestore {
 
     match /users/{id}  {
       allow read: if staff() || (request.auth != null && request.auth.uid == id);
-      allow create, update: if isMaster() && logged('users/' + id);
+      // 본인 계정은 중지하지 못한다 (쓸 수 있는 마스터가 0명이 되지 않게)
+      allow create, update: if isMaster() && logged('users/' + id)
+        && (request.auth.uid != id || request.resource.data.get('disabled', false) != true);
       // 본인은 첫 로그인 비밀번호 변경 표시(mustPw)만 끌 수 있다
       allow update: if request.auth != null && request.auth.uid == id
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustPw'])

@@ -1311,9 +1311,10 @@ async function start(u){
  document.body.classList.remove('auth');db=firebase.firestore();user=makeUser();me=u.uid;const email=u.email.toLowerCase();
  const ad=await db.doc('admins/'+me).get().then(x=>x.exists?x.data():null);admin=!!ad;master=admin&&(ad.role||'master')==='master';
  const s=await db.doc('users/'+me).get();prof=s.exists?s.data():null; // 읽지 못하면 여기서 멈춘다 (아래 확인을 건너뛰지 않게)
- if(!admin&&(!prof||prof.disabled)){if(prof?.disabled)await secLog('중지 계정 접속',[],prof.loginId||'').catch(()=>{});started=false;db=null;loginMsg='사용이 중지되었거나 등록되지 않은 계정입니다. 경영관리팀 이한솔 대리에게 문의해 주세요.';return firebase.auth().signOut()}
+ if(prof?.disabled||(!admin&&!prof)){if(prof?.disabled)await secLog('중지 계정 접속',[],prof.loginId||'').catch(()=>{});started=false;db=null;loginMsg='사용이 중지되었거나 등록되지 않은 계정입니다. 경영관리팀 이한솔 대리에게 문의해 주세요.';return firebase.auth().signOut()}
  if(master&&!prof){prof={name:'관리자',loginId:email.split('@')[0]};await secLog('계정 생성',['users/'+me],'관리자 첫 로그인',b=>b.set(db.doc('users/'+me),prof))}
  names[me]=prof;
+ live(db.doc('users/'+me),s=>{if(s.data()?.disabled)bye('사용이 중지된 계정입니다. 경영관리팀에 문의해 주세요.')},()=>{}); // 쓰는 중에 중지되면 바로 내보낸다
  if(prof?.mustPw){mustPw=true;$('#logout').hidden=false;return forcePwView()}
  try{setContent(JSON.parse((await db.doc('config/content').get()).data()?.json||'{}'))}catch(e){fail(e)}
  $('#logout').hidden=$('#pwbtn').hidden=false;$('#logout').title=email.split('@')[0];
