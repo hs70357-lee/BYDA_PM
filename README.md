@@ -1,4 +1,4 @@
-# BYDA 성과관리 (KPI)
+# 임직원 성과관리 (KPI)
 
 BYDA 임직원 KPI 관리 도구입니다. 인사평가 사이트(BYDA_HR)와 **별개**로 운영합니다. 계정과 데이터는 공유하지 않습니다.
 - 사이트: https://hs70357-lee.github.io/BYDA_PM/ (GitHub Pages, `main` 브랜치)
