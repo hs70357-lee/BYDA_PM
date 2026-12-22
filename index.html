@@ -266,7 +266,7 @@ body:not(.auth){font-size:14px;line-height:1.5}
 .top{margin-top:8px;top:8px;border-radius:16px}.top .wrap{min-height:48px;padding-block:4px}.brand b{font-size:14px}.logo{height:18px}
 nav a{font-size:14px;min-height:36px;padding-block:8px}.who{font-size:13px}.top .btn.sm{min-height:30px;font-size:13px}
 .hero .wrap{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:4px 16px;flex-wrap:wrap;padding-block:12px}.hero h1{font-size:20px;margin:0}.hero p{font-size:13px}
-body:not(.auth) main{padding:12px 0 20px}footer.foot{font-size:12px}footer.foot .wrap{padding-block:10px}
+body:not(.auth) main{padding:12px 0 20px}body:not(.auth){min-height:calc(100vh - 8px)}body:not(.auth) main{min-height:0}body:not(.auth) footer.foot{position:sticky;top:100vh}/* 내용이 짧아도 바닥에 붙인다 */footer.foot{font-size:12px}footer.foot .wrap{padding-block:10px}
 body:not(.auth) :is(.panel,.sec){padding:12px 16px;border-radius:10px}
 .panel+.panel,.panel+.sec,.sec+.sec,.sec+.panel,.vmv+.sec{margin-top:10px}
 #app [style*="margin-top:16px"]{margin-top:10px!important}#app [style*="margin-bottom:16px"]{margin-bottom:10px!important}
