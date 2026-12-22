@@ -94,6 +94,7 @@ const IT=[{id:'a',name:'수주액'}];
 assert.deepStrictEqual(selfBad(S(),IT,true),[]);
 {const d=S();d.kres.a.result='';assert.ok(selfBad(d,IT,true).some(e=>e.includes('결과')))}
 {const d=S();d.routine='';assert.ok(selfBad(d,IT,true).length===1);assert.deepStrictEqual(selfBad(d,IT,false),[])}
+{const d=S(),R=[{id:'r1',name:'급여'},{id:'r2',name:'입퇴사'}];d.routine='';d.kres.r1={result:'12회'};const e=selfBad(d,IT,R);assert.ok(e.length===1&&e[0].includes('상시업무 2 (입퇴사)'));d.kres.r2={result:'15건'};assert.deepStrictEqual(selfBad(d,IT,R),[])} // 상시업무는 항목마다
 {const d=S();d.selfScore.att='101';assert.ok(selfBad(d,IT,true)[0].includes('태도'))}
 {const d=S();d.att[1].text='x';assert.ok(selfBad(d,IT,true)[0].includes('인재상'))}
 {const d=S();d.extra=[{goal:'g',result:'',share:''}];assert.ok(selfBad(d,IT,true)[0].includes('추가 성과 1'))}
