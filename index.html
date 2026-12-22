@@ -212,6 +212,7 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 .stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}@media(max-width:800px){.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chip.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.chip.no{color:var(--acc2);border-color:var(--acc2)}
 .kt td{min-width:96px}.kt td:nth-child(3),.kt td:nth-child(4){min-width:170px}
+.kt.rt td{min-width:0}.kt.rt th:nth-child(2){width:62%}.kt.rt th:nth-child(3){width:120px}
 .sumrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px}
 .decide{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--cream)}.decide .bar{position:static;background:none;margin-top:12px;padding:0}
 .acts{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-left:auto;white-space:nowrap}
@@ -311,24 +312,27 @@ function mixOf(m){const W=isLeadT(m.type)?{perf:70,comp:20,att:10}:{perf:60,comp
  return{W,parts}}
 // 전체 평가(100%)에서 이 항목이 차지하는 비중
 const effW=(mix,sec,w)=>Math.round(mix.W.perf*mix.parts[sec]*(num(w)||0)/1000)/10;
-// 영역: [키, 이름, 가중치 하한, 상한]. 팀 · 개인 KPI는 10 ~ 40%, 제품 KPI는 10 ~ 100% (연구소도 KPI + 마일스톤)
-function secsOf(m){if(m.prod?.length)return[['kpi','KPI',10,40],['prod','제품 KPI',10,100]];return[['kpi','KPI',10,40]]}
-const MAXN=5;
+// 영역: [키, 이름, 가중치 하한, 상한]. 팀 · 개인 KPI는 10 ~ 40%, 제품 KPI는 10 ~ 100% (연구소도 KPI + 마일스톤), 개인 · 리더는 상시업무 1 ~ 100%
+const secsOf=m=>[['kpi','KPI',10,40],...(m.prod?.length?[['prod','제품 KPI',10,100]]:[]),...(m.k==='member'||m.k==='leader'?[['routine','상시업무',1,100]]:[])];
+const MAXN=5,maxOf=sec=>sec==='routine'?10:MAXN;
+// 예전에 글로 적은 상시업무를 줄마다 한 항목으로 나눈다. 10줄이 넘으면 나머지는 마지막 항목에 합친다
+function splitRt(t){const L=trim(t).split('\n').map(trim).filter(Boolean),n=maxOf('routine');return L.length>n?[...L.slice(0,n-1),L.slice(n-1).join(' / ')]:L}
+// 상시업무 항목을 한 줄 글로 (자기평가 화면에서 보여 준다)
+const rtText=d=>d.items.filter(i=>i.sec==='routine'&&trim(i.name)).map(i=>`${trim(i.name)}${trim(i.weight)?` (${i.weight}%)`:''}`).join(' / ');
 function agrBad(m,d){const e=[];
  for(const[sec,label,lo,hi]of secsOf(m)){const its=d.items.filter(i=>i.sec===sec);
-  if(!its.length)e.push(`${label}: 1개 이상 넣어 주세요.`);if(its.length>MAXN)e.push(`${label}: 최대 ${MAXN}개까지 쓸 수 있습니다.`);
+  if(!its.length)e.push(`${label}: 1개 이상 넣어 주세요.`);if(its.length>maxOf(sec))e.push(`${label}: 최대 ${maxOf(sec)}개까지 쓸 수 있습니다.`);
   its.forEach((it,i)=>{const n=`${label} ${i+1}`;
    if(sec==='kpi'&&!it.link)e.push(`${n}: 연결할 상위 목표를 골라 주세요.`);
    if(sec==='prod'&&!it.prod)e.push(`${n}: 제품을 골라 주세요.`);
    if(sec==='proj'&&!it.role)e.push(`${n}: 기여도를 골라 주세요.`);
    if(!trim(it.name))e.push(`${n}: 이름을 넣어 주세요.`);
-   if(m.k!=='div'&&!trim(it.formula))e.push(`${n}: ${sec==='proj'?'본인 담당 범위':'산식 · 측정 방법'}을 넣어 주세요.`);
-   if(!trim(it.target))e.push(`${n}: 목표값을 넣어 주세요.`);
+   if(m.k!=='div'&&sec!=='routine'&&!trim(it.formula))e.push(`${n}: ${sec==='proj'?'본인 담당 범위':'산식 · 측정 방법'}을 넣어 주세요.`);
+   if(sec!=='routine'&&!trim(it.target))e.push(`${n}: 목표값을 넣어 주세요.`);
    const w=num(it.weight);if(w==null||w<lo||w>hi)e.push(`${n}: 가중치는 ${lo} ~ ${hi}% 사이로 넣어 주세요.`);
-   if(m.k!=='div'&&!d.ms.some(x=>x.item===it.id&&trim(x.plan)&&num(x.m)))e.push(`${n}: 마일스톤(시작월 · 계획)을 1개 이상 넣어 주세요.`)});
+   if(m.k!=='div'&&sec!=='routine'&&!d.ms.some(x=>x.item===it.id&&trim(x.plan)&&num(x.m)))e.push(`${n}: 마일스톤(시작월 · 계획)을 1개 이상 넣어 주세요.`)});
   const s=wSum(its);if(its.length&&s!==100)e.push(`${label}: 가중치 합계가 ${s}%입니다. 100%로 맞춰 주세요.`)}
  d.ms.forEach((x,i)=>{if(!d.items.some(it=>it.id===x.item))e.push(`마일스톤 ${i+1}: 연결된 항목을 골라 주세요.`);if(num(x.m2)&&num(x.m2)<num(x.m))e.push(`마일스톤 ${i+1}: 종료월이 시작월보다 빠릅니다.`)});
- if((m.k==='member'||m.k==='leader')&&!trim(d.routine))e.push('상시업무를 적어 주세요.');
  return e}
 // 선택한 줄을 한 칸 위(dir<0) · 아래(dir>0)로 옮긴다. 같은 묶음(ok) 안에서만, 선택한 줄끼리는 순서를 지킨다
 function moveSel(arr,ok,sel,dir){const pos=arr.map((x,i)=>ok(x)?i:-1).filter(i=>i>=0),o=dir<0?pos:pos.slice().reverse();
@@ -423,11 +427,12 @@ function linkName(m,it){if(it.sec!=='kpi')return'';if(m.k==='div')return TASK[it
 // 개인 KPI → 팀 KPI → 부문 KPI → 전략 핵심과제
 function taskOf(m,it){if(it?.sec!=='kpi')return null;if(m.k==='div')return it.link;const pm=meta(parentAid(m)),p=parentItems(m).find(x=>x.id===it.link);return p?taskOf(pm,p):null}
 const stratTag=k=>k&&TASK[k]?`<span class="tag">${esc(TASK[k].s.name)}</span> `:'';
-const SECN={kpi:'KPI',proj:'프로젝트',prod:'제품 KPI'};
+const SECN={kpi:'KPI',proj:'프로젝트',prod:'제품 KPI',routine:'상시업무'};
 const secLabel=(m,sec)=>secsOf(m).find(s=>s[0]===sec)?.[1]||SECN[sec];
 const itemLabel=(m,d,it)=>{const its=d.items.filter(x=>x.sec===it.sec);return `${secLabel(m,it.sec)} ${its.indexOf(it)+1}. ${it.name||'(이름 없음)'}`};
 const blankItem=sec=>({id:rid(),sec,link:'',metric:'',prod:'',name:'',formula:'',data:'',target:'',level:'',role:'',weight:''});
 function fresh(aid){const m=meta(aid),d=clone(agr[aid])||{};d.items=d.items||[];d.ms=(d.ms||[]).map(x=>x.id?x:{...x,id:rid()});d.routine=d.routine||'';d.log=d.log||[];
+ if(secsOf(m).some(s=>s[0]==='routine')&&!d.items.some(i=>i.sec==='routine'))for(const name of splitRt(d.routine))d.items.push({...blankItem('routine'),name});
  for(const[sec]of secsOf(m))if(!d.items.some(i=>i.sec===sec))d.items.push(blankItem(sec));return d}
 const normE=x=>{x=clone(x)||{};return{scores:{perf:'',comp:'',att:'',...x.scores},why:{perf:'',comp:'',att:'',...x.why},opinion:x.opinion||'',promo:x.promo||''}};
 const fresh2=aid=>aid==='self'?normS(mySelf):/^e[12]:/.test(aid)?normE(evDocs[(aid[1]==='1'?'first/':'second/')+aid.slice(3)]):fresh(aid),cur=aid=>drafts[aid]||fresh2(aid),draft=aid=>drafts[aid]||(drafts[aid]=fresh2(aid));
@@ -451,7 +456,8 @@ function mixHtml(m){if(m.k==='div'||m.k==='team')return'';const x=mixOf(m),P={kp
 const COLS={
  kpi:[['link','연결 (상위 목표)','link'],['name','KPI명','t','예: 수주액'],['formula','산식 · 측정 방법','t','예: 계약 체결 금액 합계'],['data','측정 데이터','t','예: 계약 목록'],['target','목표값','t','예: 10억 원'],['level','난이도','s',['','상','중','하']],['weight','가중치(%)','w']],
  proj:[['name','프로젝트명','t','예: ○○시 ITS 구축'],['role','기여도','s',['','주력','부분','지원']],['formula','본인 담당 범위','t','예: 신호 연동 S/W'],['target','목표 (완료 기준)','t','예: 본인 마일스톤 5개 기한 내 완료'],['weight','가중치(%)','w']],
- prod:[['prod','제품','prod'],['name','제품 KPI','t','예: 원가 · 이익 산출'],['formula','산식 · 산출물','t','예: 제품 단위 원가표'],['target','목표값','t','예: 분기 1회 갱신'],['weight','가중치(%)','w']]};
+ prod:[['prod','제품','prod'],['name','제품 KPI','t','예: 원가 · 이익 산출'],['formula','산식 · 산출물','t','예: 제품 단위 원가표'],['target','목표값','t','예: 분기 1회 갱신'],['weight','가중치(%)','w']],
+ routine:[['name','업무 내용','t','예: 급여 · 4대보험 신고'],['weight','가중치(%)','w']]};
 function linkSel(aid,m,it,gi){const attr=f=>`data-ctx="${esc(aid)}" data-p="items.${gi}.${f}"`;
  if(m.k==='div')return `<select ${attr('link')} aria-label="전략 핵심과제"><option value="">핵심과제 선택</option>${STRAT.map(s=>`<optgroup label="${esc(s.name)}">${s.tasks.map(([k,n])=>`<option value="${esc(k)}" ${it.link===k?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`;
  const ps=parentItems(m);return `<select ${attr('link')} aria-label="상위 KPI"><option value="">${ps.length?'상위 KPI 선택':'상위 합의서 없음'}</option>${ps.map((p,i)=>`<option value="${esc(p.id)}" ${it.link===p.id?'selected':''}>${i+1}. ${esc(p.name)}</option>`).join('')}</select>`}
@@ -471,19 +477,19 @@ function secEdit(aid,m,d,sec,label,lo,hi){const exs=sec==='kpi'?exRows(m):sec===
   if(ty==='s')return `<select ${a}>${ph.map(o=>`<option value="${esc(o)}" ${it[f]===o?'selected':''}>${o||'선택'}</option>`).join('')}</select>`;
   if(ty==='w')return `<input type="text" inputmode="numeric" data-num ${a} value="${esc(it[f])}" placeholder="${lo}~${hi}">`;
   return `<input type="text" ${a} value="${esc(it[f])}" placeholder="${esc(ex[f]?'예: '+ex[f]:ph||'')}">`};
- return `<div class="scroll"><table class="ftbl stack kt cr"><thead><tr><th class="c">No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}<th></th></tr></thead><tbody>${its.map(([it,gi],i)=>`<tr>${ckCell(aid,sec,it.id,i)}${cols.map(c=>`<td>${cell(it,gi,c,i)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}<td>${its.length>1?`<button class="btn ghost sm" data-act="delItem" data-ctx="${esc(aid)}" data-id="${gi}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table></div>
- <div class="sumrow"><span class="mvw">${mvBtns(aid,sec)}<button class="btn ghost sm" data-act="addItem" data-ctx="${esc(aid)}" data-k="${sec}" ${its.length>=MAXN?'disabled':''}>${esc(label)} 추가 (${its.length}/${MAXN})</button></span><span>가중치 합계 <b class="${s===100?'':'warn'}">${s}%</b>${mix?` · 성과 안에서 ${mix.parts[sec]}% → 전체 평가의 ${Math.round(mix.W.perf*mix.parts[sec])/100}%`:''}</span></div>`}
+ return `<div class="scroll"><table class="ftbl stack kt cr${sec==='routine'?' rt':''}"><thead><tr><th class="c">No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}<th></th></tr></thead><tbody>${its.map(([it,gi],i)=>`<tr>${ckCell(aid,sec,it.id,i)}${cols.map(c=>`<td>${cell(it,gi,c,i)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}<td>${its.length>1?`<button class="btn ghost sm" data-act="delItem" data-ctx="${esc(aid)}" data-id="${gi}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+ <div class="sumrow"><span class="mvw">${mvBtns(aid,sec)}<button class="btn ghost sm" data-act="addItem" data-ctx="${esc(aid)}" data-k="${sec}" ${its.length>=maxOf(sec)?'disabled':''}>${esc(label)} 추가 (${its.length}/${maxOf(sec)})</button></span><span>가중치 합계 <b class="${s===100?'':'warn'}">${s}%</b>${mix?` · 성과 안에서 ${mix.parts[sec]}% → 전체 평가의 ${Math.round(mix.W.perf*mix.parts[sec])/100}%`:''}</span></div>`}
 function secRead(aid,m,d,sec){const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.filter(i=>i.sec===sec);
  const val=(it,[f,,ty])=>ty==='link'?`${stratTag(taskOf(m,it))}${esc(linkName(m,it))}${m.k==='div'&&it.metric?`<br><span class="lab">${esc(cfg.metrics.find(x=>x.id===it.metric)?.name||'')}</span>`:''}`:ty==='w'?`${esc(it[f])}%`:esc(it[f]||'-');
  return its.length?`<div class="scroll"><table class="stack"><thead><tr><th>No</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}${mix?'<th class="r">전체 비중</th>':''}</tr></thead><tbody>${its.map((it,i)=>`<tr><td>${i+1}</td>${cols.map(c=>`<td${c[2]==='w'?' class="r"':''}>${c[0]==='name'?`<b>${val(it,c)}</b>`:val(it,c)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="note">작성된 항목이 없습니다.</p>'}
 const MONTHS=[...Array(12)].map((_,i)=>i+1);
-function msEdit(aid,m,d){const opts=d.items.map(it=>[it.id,itemLabel(m,d,it)]),exs=msEx(m),ex=i=>exs[i%exs.length]||{},mSel=(i,f,v,lab,lo=1)=>`<select data-ctx="${esc(aid)}" data-p="ms.${i}.${f}" aria-label="${lab}"><option value="">${lab}</option>${MONTHS.filter(n=>n>=lo).map(n=>`<option value="${n}" ${+v===n?'selected':''}>${n}월</option>`).join('')}</select>`;
+function msEdit(aid,m,d){const opts=d.items.filter(it=>it.sec!=='routine').map(it=>[it.id,itemLabel(m,d,it)]),exs=msEx(m),ex=i=>exs[i%exs.length]||{},mSel=(i,f,v,lab,lo=1)=>`<select data-ctx="${esc(aid)}" data-p="ms.${i}.${f}" aria-label="${lab}"><option value="">${lab}</option>${MONTHS.filter(n=>n>=lo).map(n=>`<option value="${n}" ${+v===n?'selected':''}>${n}월</option>`).join('')}</select>`;
  return `<div class="scroll"><table class="ftbl stack cr"><thead><tr><th class="c">No</th><th>대상 KPI · 항목</th><th>기간 (시작월 ~ 종료월)</th><th>계획 (무엇을 언제까지)</th><th>산출물 · 확인 방법</th><th></th></tr></thead><tbody>${d.ms.map((x,i)=>`<tr>${ckCell(aid,'ms',x.id,i)}<td><select data-ctx="${esc(aid)}" data-p="ms.${i}.item" aria-label="대상 항목"><option value="">선택</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${x.item===v?'selected':''}>${esc(l)}</option>`).join('')}</select></td><td><div style="display:flex;gap:6px;align-items:center">${mSel(i,'m',x.m,'시작월')}<span>~</span>${mSel(i,'m2',x.m2,'종료월',+x.m||1)}</div></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.plan" value="${esc(x.plan)}" placeholder="${esc(ex(i).plan?'예: '+ex(i).plan:'예: 1분기 계약 3건 확보')}" aria-label="계획"></td><td><input type="text" data-ctx="${esc(aid)}" data-p="ms.${i}.out" value="${esc(x.out)}" placeholder="${esc(ex(i).out?'예: '+ex(i).out:'예: 파이프라인 목록')}" aria-label="산출물"></td><td><button class="btn ghost sm" data-act="delMs" data-ctx="${esc(aid)}" data-id="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>
  <div class="sumrow"><span class="mvw">${mvBtns(aid,'ms')}<button class="btn ghost sm" data-act="addMs" data-ctx="${esc(aid)}" ${d.ms.length>=40?'disabled':''}>마일스톤 추가</button></span><span class="lab">분기 점검(4 · 7 · 10월)에 맞춰 넣으면 점검이 쉬워집니다</span></div>${timeline(m,d)}`}
 function msRead(m,d){return d.ms.length?`<div class="scroll"><table class="stack"><thead><tr><th>월</th><th>대상</th><th>계획</th><th>산출물 · 확인 방법</th></tr></thead><tbody>${d.ms.slice().sort((a,b)=>a.m-b.m).map(x=>{const it=d.items.find(i=>i.id===x.item);return `<tr><td>${msMon(x)}</td><td>${it?esc(itemLabel(m,d,it)):'-'}</td><td>${esc(x.plan)}</td><td>${esc(x.out)}</td></tr>`}).join('')}</tbody></table></div>${timeline(m,d)}`:'<p class="note">마일스톤이 없습니다.</p>'}
 // 연간 일정: KPI마다 마일스톤 한 줄씩 (계획 + 시작~종료월 막대)
 function timeline(m,d){if(!d.items.length)return'';const q=n=>[4,7,10].includes(n)?'q':'';
- const rows=d.items.flatMap(it=>{const lab=esc(itemLabel(m,d,it)),xs=d.ms.filter(x=>x.item===it.id&&+x.m).sort((a,b)=>a.m-b.m);
+ const rows=d.items.filter(it=>it.sec!=='routine').flatMap(it=>{const lab=esc(itemLabel(m,d,it)),xs=d.ms.filter(x=>x.item===it.id&&+x.m).sort((a,b)=>a.m-b.m);
   if(!xs.length)return[`<tr><td><b>${lab}</b><div class="lab">마일스톤 없음</div></td>${MONTHS.map(n=>`<td class="${q(n)}"></td>`).join('')}</tr>`];
   return xs.map((x,j)=>{const a=+x.m,b=Math.max(+x.m2||a,a);return `<tr class="${j?'tln':''}"><td>${j?'':`<b>${lab}</b>`}<div>${x.plan?esc(x.plan):'<span class="lab">(계획 미입력)</span>'}</div></td>${MONTHS.map(n=>`<td class="${q(n)}">${n>=a&&n<=b?`<span class="tlb${n===a?' s':''}${n===b?' e':''}" title="${esc(x.plan)}"></span>`:''}</td>`).join('')}</tr>`})});
  return `<div class="scroll"><table class="tl" aria-label="연간 마일스톤"><thead><tr><th>KPI · 계획</th>${MONTHS.map(n=>`<th class="${q(n)}">${n}월</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
@@ -504,15 +510,15 @@ function parentHtml(m){if(m.k==='div')return `<p class="note">4대 전략과 핵
  const pa=parentAid(m),pm=meta(pa),pd=agr[pa];return pd?.items?.length?`<p class="lab">${esc(pm.title)} ${stChip(pa)}</p>${secRead(pa,pm,pd,'kpi')}`:`<p class="lock">${esc(pm.title)}가 아직 작성되지 않았습니다. 상위 합의서가 저장되어야 KPI를 연결할 수 있습니다.</p>`}
 function agrHead(aid,pr){const m=meta(aid),d=agr[aid];return `<div class="panel">${pr?'<button class="btn ghost sm noprint" data-act="print" style="float:right">인쇄 · PDF 저장</button>':''}<div class="lab">${esc(cfg.title)} · ${esc(m.kind)} 목표합의서 · ${esc([m.dept,m.team].filter(Boolean).join(' '))}</div><h2 class="nm">${esc(m.title)}</h2>${chainHtml(aid)}${d?.st==='rejected'&&d.msg?`<div class="lock" style="margin-top:12px">수정 요청 사항: ${esc(d.msg)}</div>`:''}${mixHtml(m)}</div>`}
 function agrRead(aid){const m=meta(aid),d=fresh(aid);let n=0;const R=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
- return agrHead(aid,1)+secsOf(m).map(([sec,label])=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)}</h2>${secRead(aid,m,d,sec)}</section>`).join('')+
+ return agrHead(aid,1)+secsOf(m).filter(s=>s[0]!=='routine').map(([sec,label])=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)}</h2>${secRead(aid,m,d,sec)}</section>`).join('')+
  (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>연간 목표 계획</small></h2>${msRead(m,d)}</section>`)+
- ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무</h2><p style="white-space:pre-wrap">${esc(d.routine)||'-'}</p></section>`:'')+
+ ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>성과의 ${mixOf(m).parts.routine}%</small></h2>${agr[aid]?.items?.some(i=>i.sec==='routine')?secRead(aid,m,d,'routine'):`<p style="white-space:pre-wrap">${esc(d.routine)||'-'}</p>`}</section>`:'')+
  (d.log.length?`<section class="sec"><h2>진행 이력</h2><table class="mini"><tbody>${d.log.map(l=>`<tr><td>${new Date(l.at).toLocaleString('ko')}</td><td>${esc(nm(l.by))}</td><td>${esc(l.act)}</td><td>${esc(l.msg||'')}</td></tr>`).join('')}</tbody></table></section>`:'')}
 function agrEdit(aid){const m=meta(aid),d=cur(aid);let n=0;const R=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ'],lead=lines[aid]?.chain||chainOf(aid);
  return agrHead(aid)+`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상위 목표 <small>${m.k==='div'?'전사 전략과제':m.k==='team'?'부문 KPI':'팀 KPI'}</small></h2>${parentHtml(m)}</section>`+
- secsOf(m).map(([sec,label,lo,hi],i)=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)} <small>최대 ${MAXN}개 · 가중치 ${lo} ~ ${hi}% · 합계 100%</small></h2>${i===0?(m.k==='div'?DIV_HINT:RULES_HINT)+exHtml(m):''}${secEdit(aid,m,d,sec,label,lo,hi)}</section>`).join('')+
+ secsOf(m).filter(s=>s[0]!=='routine').map(([sec,label,lo,hi],i)=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)} <small>최대 ${MAXN}개 · 가중치 ${lo} ~ ${hi}% · 합계 100%</small></h2>${i===0?(m.k==='div'?DIV_HINT:RULES_HINT)+exHtml(m):''}${secEdit(aid,m,d,sec,label,lo,hi)}</section>`).join('')+
  (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>KPI를 달성하기 위한 연간 목표 계획 · 항목마다 1개 이상</small></h2>${msEdit(aid,m,d)}</section>`)+
- ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>KPI 외 일상 업무 · 성과의 ${mixOf(m).parts.routine}%</small></h2><textarea class="cr" data-ctx="${esc(aid)}" data-p="routine" placeholder="예: 급여 · 4대보험 신고, 입퇴사 처리, 사내 규정 문의 응대" aria-label="상시업무">${esc(d.routine)}</textarea></section>`:'')+
+ ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>KPI 외 일상 업무 · 최대 ${maxOf('routine')}개 · 가중치 합계 100%</small></h2>${secEdit(aid,m,d,...secsOf(m).find(s=>s[0]==='routine'))}</section>`:'')+
  `<div class="bar"><span class="st">${lead.length?`컨펌 라인: ${lead.map(who).map(esc).join(' → ')}`:'<span class="warn">컨펌 라인이 아직 설정되지 않았습니다 (경영관리팀 문의)</span>'}</span><button class="btn ghost" data-act="saveAgr" data-ctx="${esc(aid)}" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitAgr" data-ctx="${esc(aid)}" ${busy||!lead.length?'disabled':''}>컨펌 요청</button></div>`}
 
 // ───────── 화면 ─────────
@@ -521,7 +527,7 @@ function vStrategy(){return `<div class="vmv"><div class="panel vis"><div class=
  <section class="sec"><h2>2027 KPI 운영 일정</h2>${schedHtml()}</section>
  <section class="sec"><h2>4대 전략과 핵심과제</h2><div class="g2" style="margin-top:12px">${STRAT.map((s,i)=>`<div class="card"><div class="lab">0${i+1} ${esc(s.en)}</div><h3>${esc(s.name)}</h3><p class="note" style="margin:0 0 6px">${esc(s.desc)}</p><ul style="margin:0;padding-left:18px">${s.tasks.map(t=>`<li>${esc(t[1])}</li>`).join('')}</ul></div>`).join('')}</div></section>
  <section class="sec"><h2>전사 목표지표 <small>2027 목표는 확정되면 채워집니다</small></h2><div class="scroll"><table class="stack mt"><thead><tr><th>지표 · 산식</th><th class="c">2025 실적</th><th class="c">2026 실적(전망)</th><th class="c hl">2027 목표</th></tr></thead><tbody>${STRAT.map(st=>{const xs=cfg.metrics.filter(x=>x.s===st.k);return xs.length?`<tr class="grp"><td colspan="4" data-l=""><span class="tag">${esc(st.name)}</span> <span class="lab">${esc(st.en)}</span></td></tr>`+xs.map(x=>`<tr><td><b>${esc(x.name)}</b><div class="lab">${esc(x.formula)}</div></td><td class="c">${x.y25?esc(x.y25):'<span class="nil">-</span>'}</td><td class="c">${x.y26?esc(x.y26):'<span class="nil">-</span>'}</td><td class="c hl">${x.y27?`<b>${esc(x.y27)}</b>`:'<span class="nil">미정</span>'}</td></tr>`).join(''):''}).join('')}</tbody></table></div></section>
- <section class="sec"><h2>운영 원칙</h2><div class="g2" style="margin-top:12px">${[['평가 반영','성과 : 역량 : 태도 = 팀원 6 : 2 : 2 · 리더 7 : 2 : 1. KPI : 상시업무 = 8 : 2 (경영관리팀 · 재무팀 6 : 4)'],['KPI 설정','팀 · 개인 KPI 최대 5개 · KPI별 가중치 10 ~ 40% · 전략과제 · 핵심과제 연결 필수'],['목표 수준','KPI별 목표값 1개 · 결과는 초과 · 달성 · 미달로 판정 (% 입력)'],['컨펌 체계','설정은 Top-down, 컨펌은 역순. 개인 → 팀장 → 담당임원 → 대표이사 · 경영관리팀은 검토 단계'],['난이도','1월에 판정하고 평가 때는 바꾸지 않음 · 난이도는 목표값에 반영'],['기술연구소','프로젝트 80% (본인 마일스톤 7 : 결과 3) + 상시업무 20%. 제품 담당자는 프로젝트 : 제품 : 상시 = 8 : 1 : 1']].map(([h,p])=>`<div class="card"><h3>${h}</h3><p class="note" style="margin:0">${p}</p></div>`).join('')}</div></section>`}
+ <section class="sec"><h2>운영 원칙</h2><div class="g2" style="margin-top:12px">${[['평가 반영','성과 : 역량 : 태도 = 팀원 6 : 2 : 2 · 리더 7 : 2 : 1. KPI : 상시업무 = 8 : 2 (경영관리팀 · 재무팀 6 : 4)'],['KPI 설정','팀 · 개인 KPI 최대 5개 · KPI별 가중치 10 ~ 40% · 전략과제 · 핵심과제 연결 필수 · 상시업무 최대 10개 (가중치 합계 100%)'],['목표 수준','KPI별 목표값 1개 · 결과는 초과 · 달성 · 미달로 판정 (% 입력)'],['컨펌 체계','설정은 Top-down, 컨펌은 역순. 개인 → 팀장 → 담당임원 → 대표이사 · 경영관리팀은 검토 단계'],['난이도','1월에 판정하고 평가 때는 바꾸지 않음 · 난이도는 목표값에 반영'],['기술연구소','프로젝트 80% (본인 마일스톤 7 : 결과 3) + 상시업무 20%. 제품 담당자는 프로젝트 : 제품 : 상시 = 8 : 1 : 1']].map(([h,p])=>`<div class="card"><h3>${h}</h3><p class="note" style="margin:0">${p}</p></div>`).join('')}</div></section>`}
 // 홈 · 나의 진행현황: 지금 단계, 내 합의서, 컨펌할 차례, 연말 평가, (관리자) 검토 대기
 const dDay=s=>{const n=Math.round((Date.parse(s)-Date.parse(today()))/864e5);return n>0?`D-${n}`:n===0?'D-day':`D+${-n}`};
 function vHome(){const t=today(),now=cfg.stages.find(s=>s.from&&t>=s.from&&t<=(s.to||s.from)),nx=cfg.stages.find(s=>s.from&&t<s.from);
@@ -572,7 +578,7 @@ const evOpen=()=>!!evStage().from&&today()>=evStage().from;
 const evYear=()=>+(cfg.stages.find(x=>x.k==='s2')?.from||'2027').slice(0,4);
 // 평가자: 개인 목표합의서 컨펌 라인에서 경영관리팀(HR)을 뺀 첫 번째 = 1차, 두 번째 = 2차
 const raters=aid=>(lines[aid]?.chain||chainOf(aid)).filter(x=>x!=='HR');
-const myItems=()=>{const a='p_'+me,d=agr[a];return d?secsOf(meta(a)).flatMap(([sec,label])=>(d.items||[]).filter(i=>i.sec===sec).map(i=>({...i,label}))):[]};
+const myItems=()=>{const a='p_'+me,d=agr[a];return d?secsOf(meta(a)).filter(s=>s[0]!=='routine').flatMap(([sec,label])=>(d.items||[]).filter(i=>i.sec===sec).map(i=>({...i,label}))):[]};
 const pct=v=>v+'%';
 const TA=(p,v,lock,o={})=>`<textarea data-ctx="self" data-p="${p}" ${o.id?`id="${o.id}"`:''} class="${o.cls||''}" placeholder="${esc(o.ph||'')}" ${o.aria?`aria-label="${esc(o.aria)}"`:''} ${lock?'disabled':''}>${esc(v)}</textarea>`;
 const IN=(p,v,lock,o={})=>`<input type="text" data-ctx="self" data-p="${p}" value="${esc(v)}" placeholder="${esc(o.ph||'')}" ${o.num?'data-num inputmode="numeric" maxlength="3"':''} ${o.aria?`aria-label="${esc(o.aria)}"`:''} ${lock?'disabled':''} autocomplete="off">`;
@@ -866,7 +872,7 @@ async function run(fn,msg){busy=true;render();try{await fn();toast(msg)}catch(e)
 const logAdd=(d,act,msg='')=>[...(d?.log||[]),{at:Date.now(),by:me,act,msg}];
 function saveAgr(aid,submit){const m=meta(aid),d=clone(cur(aid));
  if(submit){const bad=agrBad(m,d);if(bad.length)return showBad(bad)}
- const doc={kind:m.k,items:d.items,ms:d.ms,routine:d.routine||'',st:submit?'review':'draft',step:0,msg:d.msg||'',log:submit?logAdd(agr[aid],'컨펌 요청'):(agr[aid]?.log||[]),at:Date.now()};
+ const doc={kind:m.k,items:d.items,ms:d.ms,routine:rtText(d),st:submit?'review':'draft',step:0,msg:d.msg||'',log:submit?logAdd(agr[aid],'컨펌 요청'):(agr[aid]?.log||[]),at:Date.now()};
  const go=()=>run(async()=>{await db.doc('agr/'+aid).set(doc);delete drafts[aid]},submit?'컨펌을 요청했습니다.':'임시저장했습니다.');
  submit?confirmBox('컨펌을 요청할까요?',`<p>${(lines[aid]?.chain||[]).map(who).map(esc).join(' → ')} 순서로 컨펌합니다. 수정 요청을 받기 전까지는 고칠 수 없습니다.</p>`,'컨펌 요청',go):go()}
 function decide(ok){const aid=sel,d=agr[aid],c=lines[aid]?.chain||[],msg=($('#evMsg')?.value||'').trim();if(!ok&&!msg){toast('수정할 내용을 적어 주세요.');return $('#evMsg')?.focus()}
@@ -897,9 +903,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   confirmBox(on?'관리자로 지정할까요?':'관리자 권한을 해제할까요?',on?`<p><b>${esc(u.name)}</b> 님(${esc(u.loginId||'')})이 <b>관리</b> 메뉴를 쓸 수 있게 됩니다: 계정 생성 · 수정 · 삭제, 비밀번호 재설정, 조직 · 일정 설정, 경영관리팀 검토, 다른 사람 관리자 지정까지 모두 할 수 있습니다.</p>`:`<p><b>${esc(u.name)}</b> 님은 다음 로그인부터 일반 직원 화면만 보게 됩니다.</p>`,on?'관리자 지정':'권한 해제',async()=>{try{on?await db.doc('admins/'+id).set({on:'true'}):await db.doc('admins/'+id).delete();toast(on?'관리자로 지정했습니다.':'관리자 권한을 해제했습니다.')}catch(er){toast(errMsg(er))}})}
  else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`<p>${esc(u.name)} 님은 로그인해도 KPI 화면에 들어올 수 없게 됩니다. 작성된 목표합의서는 지워지지 않습니다.</p>`,'사용 중지',go):go()}
  else if(a==='mvUp'||a==='mvDn'){const d=draft(ctx),k=b.dataset.k,sel=pk(ctx,k);if(!sel.size)return toast('옮길 줄을 먼저 체크해 주세요.');moveSel(k==='ms'?d.ms:d.items,k==='ms'?()=>true:x=>x.sec===k,sel,a==='mvUp'?-1:1);render();stLine()}
- else if(a==='addItem'){const d=draft(ctx);if(d.items.filter(i=>i.sec===b.dataset.k).length<MAXN){d.items.push(blankItem(b.dataset.k));render();stLine()}}
+ else if(a==='addItem'){const d=draft(ctx);if(d.items.filter(i=>i.sec===b.dataset.k).length<maxOf(b.dataset.k)){d.items.push(blankItem(b.dataset.k));render();stLine()}}
  else if(a==='delItem'){const d=draft(ctx),it=d.items[+id];if(!it)return;d.items.splice(+id,1);d.ms=d.ms.filter(x=>x.item!==it.id);render();stLine()}
- else if(a==='addMs'){const d=draft(ctx);d.ms.push({id:rid(),item:d.items[0]?.id||'',m:'',m2:'',plan:'',out:''});render();stLine()}
+ else if(a==='addMs'){const d=draft(ctx);d.ms.push({id:rid(),item:d.items.find(i=>i.sec!=='routine')?.id||'',m:'',m2:'',plan:'',out:''});render();stLine()}
  else if(a==='delMs'){const d=draft(ctx);d.ms.splice(+id,1);render();stLine()}
  else if(a==='saveAgr')saveAgr(ctx,false);else if(a==='submitAgr')saveAgr(ctx,true);
  else if(a==='saveSelf'||a==='submitSelf')saveSelf(a==='submitSelf');

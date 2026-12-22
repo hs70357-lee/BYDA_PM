@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -16,6 +16,10 @@ assert.deepStrictEqual(secsOf({lab:false}).map(s=>s[0]),['kpi']);
 assert.deepStrictEqual(secsOf({lab:false,prod:['RTU']}).map(s=>s[0]),['kpi','prod']);
 assert.deepStrictEqual(secsOf({lab:true,prod:[]}).map(s=>s[0]),['kpi']);
 assert.strictEqual(MAXN,5);
+assert.deepStrictEqual(secsOf({k:'member',prod:['RTU']}).map(s=>s[0]),['kpi','prod','routine']);
+assert.deepStrictEqual(secsOf({k:'team'}).map(s=>s[0]),['kpi']);
+assert.strictEqual(effW(mixOf({type:'팀원',team:'영업팀'}),'routine',40),4.8);   // 60 × 20% × 40%
+assert.strictEqual(effW(mixOf({type:'팀장',team:'재무팀'}),'routine',50),14);    // 70 × 40% × 50%
 
 const it=(id,w,o={})=>({id,sec:'kpi',link:'L',name:'n'+id,formula:'f',target:'t',weight:String(w),...o});
 const ms=ids=>ids.map(id=>({item:id,m:'3',plan:'p'}));
@@ -33,10 +37,20 @@ assert(e2.some(x=>x.includes('60%')),e2);
 assert(e2.some(x=>x.includes('KPI 1: 마일스톤')),e2);
 assert(e2.some(x=>x.includes('상위 목표')),e2);
 // 개인은 상시업무 필수
-assert(agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']),routine:''}).some(x=>x.includes('상시업무')));
-assert.deepStrictEqual(agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']),routine:'급여'}),[]);
+const K3=[it('a',40),it('b',30),it('c',30)],rt=(id,w,name='업무')=>({id,sec:'routine',name,weight:String(w)}),rb=(...r)=>agrBad(mem,{items:[...K3,...r],ms:ms(['a','b','c'])});
+assert(rb().some(x=>x.includes('상시업무: 1개 이상')));
+assert.deepStrictEqual(rb(rt('r',100)),[]);                                          // 마일스톤 · 산식 · 목표값은 없어도 된다
+assert.deepStrictEqual(rb(...Array.from({length:10},(_,i)=>rt('r'+i,10))),[]);          // 10개까지
+assert(rb(...Array.from({length:11},(_,i)=>rt('r'+i,i?9:10))).some(x=>x.includes('최대 10개')));
+assert(rb(rt('r',60),rt('q',30)).some(x=>x.includes('90%')));
+assert.strictEqual(rb(rt('r',100,'')).length,1);
+assert(rb(rt('r',100),rt('q','')).some(x=>x.includes('1 ~ 100%')));
+// 예전 글 형식 → 줄마다 한 항목, 10줄 넘으면 마지막에 합쳐 내용을 잃지 않는다
+assert.deepStrictEqual(splitRt(' 급여\n\n입퇴사 '),['급여','입퇴사']);assert.deepStrictEqual(splitRt(''),[]);
+{const x=splitRt(Array.from({length:12},(_,i)=>'n'+i).join('\n'));assert.strictEqual(x.length,10);assert.strictEqual(x[9],'n9 / n10 / n11')}
+assert.strictEqual(rtText({items:[...K3,rt('r',60,'급여'),rt('q',40,'입퇴사')]}),'급여 (60%) / 입퇴사 (40%)');
 // 마일스톤 기간: 종료월이 시작월보다 빠르면 오류, 같거나 늦으면 통과
-const rg=(m2)=>agrBad(mem,{items:[it('a',40),it('b',30),it('c',30)],ms:ms(['a','b','c']).map(x=>({...x,m:'6',m2})),routine:'급여'});
+const rg=(m2)=>agrBad(mem,{items:[...K3,rt('r',100)],ms:ms(['a','b','c']).map(x=>({...x,m:'6',m2}))});
 assert(rg('3').some(x=>x.includes('종료월')));
 assert.deepStrictEqual(rg('6'),[]);assert.deepStrictEqual(rg('9'),[]);
 // 연구소: 다른 팀과 같이 KPI + 마일스톤 + 상시업무
