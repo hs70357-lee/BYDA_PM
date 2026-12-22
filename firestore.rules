@@ -153,17 +153,22 @@ service cloud.firestore {
       return staff() && c.size() > 0 && c[0] == request.auth.uid;
     }
     function changed() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
+    // 점검과 진행 상태를 늘 함께 저장하게 한다
+    function chkBoth(id) {
+      return existsAfter(/databases/$(database)/documents/chkst/$(id))
+        && getAfter(/databases/$(database)/documents/chkst/$(id)).data.st == request.resource.data.st;
+    }
     match /chk/{id} {
       allow read: if isAdmin() || isAuthor(chkA(id))
         || (resource != null && resource.data.get('st', 'draft') != 'draft' && (inChain(chkA(id)) || isCeo()));
       allow create, update: if isAdmin()
-        || (id.matches('^q[123]_[tp]_.*') && isAuthor(chkA(id))
+        || (chkBoth(id) && id.matches('^q[123]_[tp]_.*') && isAuthor(chkA(id))
             && (resource == null || resource.data.get('st', '') in ['draft', 'returned'])
             && request.resource.data.get('st', '') in ['draft', 'submitted']
             && request.resource.data.res is map && request.resource.data.snap is list && request.resource.data.snap.size() <= 20
             && request.resource.data.routine is string && request.resource.data.chg is map
             && changed().hasOnly(['res', 'snap', 'routine', 'chg', 'st', 'sentAt', 'at']))
-        || (resource != null && resource.data.get('st', '') == 'submitted' && isConfirmer(chkA(id))
+        || (chkBoth(id) && resource != null && resource.data.get('st', '') == 'submitted' && isConfirmer(chkA(id))
             && request.resource.data.get('st', '') in ['returned', 'ok']
             && request.resource.data.get('opBy', '') == request.auth.uid
             && request.resource.data.get('opProxy', false) == false
