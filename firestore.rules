@@ -145,6 +145,44 @@ service cloud.firestore {
     }
     // 최종 final/{uid} = {pmPerf, pmComp, grade}: 경영관리팀(관리자)만
     match /final/{id} { allow read, write: if isAdmin(); }
+    // ── 분기 점검 chk/{q1_합의서id}: 작성자는 자기 칸만, 확인자는 의견과 상태만. 작성 중(draft)인 점검은 작성자와 관리자만 읽는다
+    function chkA(id) { return id[3:id.size()]; }
+    // 확인자: 컨펌 라인에서 경영관리팀(HR)과 작성자를 뺀 첫 번째 사람 (없으면 관리자가 확인)
+    function isConfirmer(a) {
+      let c = hasLine(a) ? line(a).get('chain', []).removeAll(['HR', line(a).get('author', '')]) : [];
+      return staff() && c.size() > 0 && c[0] == request.auth.uid;
+    }
+    function changed() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
+    match /chk/{id} {
+      allow read: if isAdmin() || isAuthor(chkA(id))
+        || (resource != null && resource.data.get('st', 'draft') != 'draft' && (inChain(chkA(id)) || isCeo()));
+      allow create, update: if isAdmin()
+        || (id.matches('^q[123]_[tp]_.*') && isAuthor(chkA(id))
+            && (resource == null || resource.data.get('st', '') in ['draft', 'returned'])
+            && request.resource.data.get('st', '') in ['draft', 'submitted']
+            && request.resource.data.res is map && request.resource.data.snap is list && request.resource.data.snap.size() <= 20
+            && request.resource.data.routine is string && request.resource.data.chg is map
+            && changed().hasOnly(['res', 'snap', 'routine', 'chg', 'st', 'sentAt', 'at']))
+        || (resource != null && resource.data.get('st', '') == 'submitted' && isConfirmer(chkA(id))
+            && request.resource.data.get('st', '') in ['returned', 'ok']
+            && request.resource.data.get('opBy', '') == request.auth.uid
+            && request.resource.data.get('opProxy', false) == false
+            && changed().hasOnly(['st', 'op', 'opAt', 'opBy', 'opProxy', 'at']));
+    }
+    // 점검 진행 상태 chkst/{같은 id} = {st, at}: 점검 문서와 함께 저장하며 두 상태가 같아야 한다
+    match /chkst/{id} {
+      allow read: if staff();
+      allow create, update: if isAdmin()
+        || ((isAuthor(chkA(id)) || isConfirmer(chkA(id)))
+            && request.resource.data.keys().hasOnly(['st', 'at'])
+            && existsAfter(/databases/$(database)/documents/chk/$(id))
+            && request.resource.data.st == getAfter(/databases/$(database)/documents/chk/$(id)).data.st);
+    }
+    // 확정본 이력 agrver/{합의서id}: 합의서를 볼 수 있는 사람이 읽고, 관리자만 쌓는다 (지우지 않는다)
+    match /agrver/{a} {
+      allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
+      allow create, update: if isAdmin();
+    }
     // 이력(log): 지금까지의 이력은 그대로, 뒤에 n건(0 또는 1)만. 새 이력은 내 이름으로만
     function logOk(n) {
       let old = resource == null ? [] : resource.data.get('log', []);

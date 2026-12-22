@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -59,6 +59,23 @@ assert(agrBad(lab,{items:[],ms:[]}).some(x=>x.startsWith('KPI:')));
 assert(agrBad(lab,{items:[],ms:[]}).some(x=>x.includes('상시업무')));
 assert(!agrBad(lab,{items:[],ms:[]}).some(x=>x.includes('프로젝트')));
 console.log('calc ok');
+
+// 분기 점검: 유효 합의서 · 분기 마일스톤 · 제출 검사
+{const D={st:'done',items:[1]},V={list:[{items:[2]},{items:[3]}]};
+assert.strictEqual(effAgr(D,V),D);assert.strictEqual(effAgr({st:'rejected'},V),V.list[1]);assert.strictEqual(effAgr({st:'rejected'},undefined),null);assert.strictEqual(effAgr(undefined,undefined),null)}
+{const M=[{item:'a',m:'3',m2:'4'},{item:'a',m:'7',m2:''},{item:'b',m:'1'},{item:'a',m:'',m2:'5'}],n=q=>msInQ(M,'a',q).length;assert.deepStrictEqual([n('q1'),n('q2'),n('q3')],[1,1,1]);assert.deepStrictEqual(msInQ(undefined,'a','q1'),[])}
+{const I=[{id:'a',name:'수주액'}],c=(x,o={})=>({res:{a:x},...o}),ok={st:'순조',now:'2억'};
+assert.deepStrictEqual(chkBad('q1',I,c(ok)),[]);assert.strictEqual(chkBad('q1',I,{res:{}}).length,2);
+assert(chkBad('q1',I,c({st:'지연',now:'0'}))[0].includes('막힌 점'));assert.deepStrictEqual(chkBad('q1',I,c({st:'주의',now:'1',note:'n'})),[]);
+assert(chkBad('q3',I,c(ok))[0].includes('연말 예상'));assert.deepStrictEqual(chkBad('q3',I,c({...ok,fc:'달성'})),[]);
+assert(chkBad('q2',I,c(ok,{chg:{on:true,why:' '}}))[0].includes('목표 변경'));assert.deepStrictEqual(chkBad('q2',I,c(ok,{chg:{on:false,why:''}})),[]);
+assert.deepStrictEqual(chkItems({items:[{sec:'kpi'},{sec:'routine'},{sec:'prod'}]}).length,2)}
+// 확정본 비교: 변경 · 삭제 · 추가, 예전 글 형식 상시업무
+{const x=verDiff({items:[it('a',40),it('b',60)]},{items:[it('a',50,{target:'8억'}),it('c',50)]});
+assert.deepStrictEqual(x.map(i=>[i.id,i.kind]),[['a','변경'],['b','삭제'],['c','추가']]);assert.deepStrictEqual(x[0].f,[['목표값','t','8억'],['가중치(%)','40','50']]);
+assert.deepStrictEqual(verDiff({items:[it('a',40)]},{items:[it('a',40)]}),[]);
+const y=verDiff({items:[],routine:'급여'},{items:[rt('r',100,'급여')],routine:'급여 (100%)'});assert.strictEqual(y.length,1);assert.deepStrictEqual(y[0].f,[['내용','급여','급여 (100%)']])}
+console.log('check ok');
 
 // 줄 순서 바꾸기: 같은 영역 안에서만, 선택한 줄끼리 순서 유지, 끝에서는 멈춤
 const L=()=>[{id:'a',sec:'kpi'},{id:'p',sec:'proj'},{id:'b',sec:'kpi'},{id:'c',sec:'kpi'},{id:'d',sec:'kpi'}],ids=a=>a.map(x=>x.id).join('');
