@@ -16,6 +16,12 @@ service cloud.firestore {
     // 상단 메뉴 ON · OFF (config/main.menu): 닫힌 동안 직원은 새로 쓰거나 제출할 수 없다
     function menuOn(k) { return cfgm().get('menu', {}).get(k, true) != false; }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    // 보안 기록과 같은 묶음으로 저장했는지: secptr/{내 uid}가 이번에 쓴 seclog를 가리키고, 그 기록에 이 문서 경로(p)가 있어야 한다
+    function logged(p) {
+      let r = getAfter(/databases/$(database)/documents/secptr/$(request.auth.uid)).data;
+      let g = getAfter(/databases/$(database)/documents/seclog/$(r.log)).data;
+      return r.at == request.time && g.at == request.time && p in g.refs;
+    }
     // 직원: 관리자가 만든 users/{uid} 문서가 있고 사용 중지되지 않은 계정
     function staff() {
       return isAdmin() || (request.auth != null && me().get('disabled', false) != true);
@@ -70,13 +76,13 @@ service cloud.firestore {
 
     match /users/{id}  {
       allow read: if staff() || (request.auth != null && request.auth.uid == id);
-      allow create, update: if isMaster();
+      allow create, update: if isMaster() && logged('users/' + id);
       // 본인은 첫 로그인 비밀번호 변경 표시(mustPw)만 끌 수 있다
       allow update: if request.auth != null && request.auth.uid == id
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustPw'])
         && request.resource.data.mustPw == false;
       // 계정 삭제: 최근 5분 안에 비밀번호로 다시 인증한 관리자만, 본인 계정은 불가
-      allow delete: if isMaster() && request.auth.uid != id
+      allow delete: if isMaster() && request.auth.uid != id && logged('users/' + id)
         && request.time.toMillis() - request.auth.token.auth_time * 1000 < 300000;
     }
     match /admins/{id} {
@@ -85,12 +91,30 @@ service cloud.firestore {
       allow create, update: if isMaster() && request.auth.uid != id
         && request.resource.data.keys().hasOnly(['on', 'role']) && request.resource.data.on == 'true'
         && request.resource.data.get('role', '') in ['master', 'normal']
-        && exists(/databases/$(database)/documents/users/$(id));
-      allow delete: if isMaster() && request.auth.uid != id;
+        && exists(/databases/$(database)/documents/users/$(id)) && logged('admins/' + id);
+      allow delete: if isMaster() && request.auth.uid != id && logged('admins/' + id);
     }
     // config/main = 일정 · 조직(담당임원 · 팀장 · 대표이사) · 대상자 · 전사 목표지표
     // config/content = 전략 · 목표지표 기본값 · 작성 예시 (직원만 읽기)
-    match /config/{d}  { allow read: if staff(); allow write: if isMaster(); }
+    match /config/{d}  { allow read: if staff(); allow write: if isMaster() && logged('config/' + d); }
+    // 보안 기록: 추가만 된다. 고치거나 지울 수 있는 사람은 없다 (규칙에 update · delete가 없음)
+    match /seclog/{id} {
+      allow read: if isMaster();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['at', 'by', 'act', 'refs', 'detail', 'old'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.act is string && request.resource.data.act.size() <= 40
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 1500
+        && request.resource.data.refs is list && request.resource.data.refs.size() <= 100
+        && (isAdmin() || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+              && !('old' in request.resource.data)
+              && request.resource.data.act in ['비밀번호 변경', '권한 거부', '중지 계정 접속']));
+    }
+    match /secptr/{id} {
+      allow create, update: if request.auth != null && request.auth.uid == id
+        && request.resource.data.keys().hasOnly(['at', 'log']) && request.resource.data.at == request.time
+        && request.resource.data.log is string;
+    }
     match /lines/{id}  { allow read: if staff(); allow write: if isMaster(); }
     // 목표합의서 agr/{d_부문 | t_팀 | p_uid}: 작성자 · 컨펌 라인 · 관리자 · 대표이사, 부문 · 팀은 내 부문 · 팀만
     // 연말 평가 일정 (config/main.evd, '2028-01-14' 형식) → 20280114, 비어 있으면 0
@@ -138,24 +162,27 @@ service cloud.firestore {
     match /self/{id} {
       allow read: if isMaster() || isMe(id)
         || ((rater1(id) || rater2(id)) && resource != null && resource.data.get('submitted', false) == true);
-      allow create, update: if isMaster()
+      allow delete: if isMaster() && logged('self/' + id);
+      allow create, update: if (isMaster() && logged('self/' + id))
         || (isMe(id) && menuOn('eval') && (notSubmitted() || todayKst() <= evDay('selfDue')) && selfOk());
     }
     // 1차 평가 first/{uid}: 1차 평가자가 작성, 2차 평가자는 제출된 것만 참고. 피평가자는 볼 수 없음
     match /first/{id} {
       allow read: if isMaster() || rater1(id)
         || (rater2(id) && resource != null && resource.data.get('submitted', false) == true);
-      allow create, update: if isMaster()
+      allow delete: if isMaster() && logged('first/' + id);
+      allow create, update: if (isMaster() && logged('first/' + id))
         || (rater1(id) && menuOn('eval') && (notSubmitted() || todayKst() <= evDay('firstDue')) && evalOk());
     }
     // 2차 평가 second/{uid}: 2차 평가자만, 1차 평가가 제출된 뒤에만 작성
     match /second/{id} {
       allow read: if isMaster() || rater2(id);
-      allow create, update: if isMaster()
+      allow delete: if isMaster() && logged('second/' + id);
+      allow create, update: if (isMaster() && logged('second/' + id))
         || (rater2(id) && menuOn('eval') && done('first', id) && (notSubmitted() || todayKst() <= evDay('secondDue')) && evalOk());
     }
     // 최종 final/{uid} = {pmPerf, pmComp, grade}: 마스터관리자만
-    match /final/{id} { allow read, write: if isMaster(); }
+    match /final/{id} { allow read: if isMaster(); allow write: if isMaster() && logged('final/' + id); }
     // ── 분기 점검 chk/{q1_합의서id}: 작성자는 자기 칸만, 확인자는 의견과 상태만. 작성 중(draft)인 점검은 작성자와 관리자만 읽는다
     function chkA(id) { return id[3:id.size()]; }
     // 확인자: 컨펌 라인에서 경영관리팀(HR)과 작성자를 뺀 첫 번째 사람 (없으면 관리자가 확인)
@@ -172,7 +199,10 @@ service cloud.firestore {
     match /chk/{id} {
       allow read: if isAdmin() || isAuthor(chkA(id))
         || (resource != null && resource.data.get('st', 'draft') != 'draft' && (inChain(chkA(id)) || isCeo()));
-      allow create, update: if manages(chkA(id))
+      allow delete: if isMaster() && logged('chk/' + id);
+      // 관리자의 대신 확인 · 확인 취소 · 변경 허용은 보안 기록과 함께
+      allow create, update: if (manages(chkA(id))
+            && ((isAuthor(chkA(id)) && request.resource.data.get('st', '') in ['draft', 'submitted']) || logged('chk/' + id)))
         || (chkBoth(id) && menuOn('mine') && id.matches('^q[123]_[tp]_.*') && isAuthor(chkA(id))
             && (resource == null || resource.data.get('st', '') in ['draft', 'returned'])
             && request.resource.data.get('st', '') in ['draft', 'submitted']
@@ -188,16 +218,18 @@ service cloud.firestore {
     // 점검 진행 상태 chkst/{같은 id} = {st, at}: 점검 문서와 함께 저장하며 두 상태가 같아야 한다
     match /chkst/{id} {
       allow read: if staff();
+      allow delete: if isMaster() && logged('chkst/' + id);
       allow create, update: if manages(chkA(id))
         || ((isAuthor(chkA(id)) || isConfirmer(chkA(id)))
             && request.resource.data.keys().hasOnly(['st', 'at'])
             && existsAfter(/databases/$(database)/documents/chk/$(id))
             && request.resource.data.st == getAfter(/databases/$(database)/documents/chk/$(id)).data.st);
     }
-    // 확정본 이력 agrver/{합의서id}: 합의서를 볼 수 있는 사람이 읽고, 관리자만 쌓는다 (지우지 않는다)
+    // 확정본 이력 agrver/{합의서id}: 합의서를 볼 수 있는 사람이 읽고, 관리자가 뒤에 1건씩 쌓기만 한다 (삭제는 초기화 때 마스터만, 보안 기록과 함께)
     match /agrver/{a} {
       allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
-      allow create, update: if manages(a);
+      allow delete: if isMaster() && logged('agrver/' + a);
+      allow create, update: if manages(a) && verOk();
     }
     // 이력(log): 지금까지의 이력은 그대로, 뒤에 n건(0 또는 1)만. 새 이력은 내 이름으로만
     function logOk(n) {
@@ -206,6 +238,12 @@ service cloud.firestore {
       return nw is list && nw.size() == old.size() + n && (old.size() == 0 || nw[0:old.size()] == old)
         && (n == 0 || (nw[old.size()].keys().hasOnly(['at', 'by', 'act', 'msg']) && nw[old.size()].by == request.auth.uid));
     }
+    function verOk() {
+      let old = resource == null ? [] : resource.data.get('list', []);
+      let nw = request.resource.data.get('list', []);
+      return request.resource.data.keys().hasOnly(['list']) && nw.size() == old.size() + 1
+        && (old.size() == 0 || nw[0:old.size()] == old) && nw[old.size()].by == request.auth.uid;
+    }
     function agrKeys() {
       return request.resource.data.keys().hasOnly(['kind', 'items', 'ms', 'routine', 'st', 'step', 'msg', 'log', 'at', 'decidedAt']);
     }
@@ -213,8 +251,10 @@ service cloud.firestore {
       allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
       // 작성자: 임시저장은 이력 그대로, 컨펌 요청은 '컨펌 요청' 1건 추가
       // 컨펌자: 상태 · 차례 · 메시지 · 이력(1건 추가)만
-      allow delete: if isMaster();
-      allow create, update: if manages(a)
+      // 관리자: 대리 승인 · 되돌리기 · 변경 취소는 이력 1건을 꼭 추가 (지난 이력은 관리자도 못 고침), 초기화(삭제)는 보안 기록과 함께
+      allow delete: if isMaster() && logged('agr/' + a);
+      allow create, update: if (manages(a) && (logOk(1)
+              || (logOk(0) && ((isAuthor(a) && editable() && request.resource.data.get('st', '') == 'draft') || logged('agr/' + a)))))
         || (isAuthor(a) && menuOn('mine') && editable() && agrKeys() && request.resource.data.get('step', -1) == 0
             && ((request.resource.data.get('st', '') == 'draft' && logOk(0))
               || (request.resource.data.get('st', '') == 'review' && logOk(1)
