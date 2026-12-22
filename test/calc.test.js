@@ -1,6 +1,6 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
-const src=fs.readFileSync(__dirname+'/../index.html','utf8').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
+const src=fs.readFileSync(__dirname+'/../index.html','utf8').replace(/\r/g,'').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
 const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
