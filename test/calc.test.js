@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').replace(/\r/g,'').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,xlsx,crc32,colName}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,xlsx,crc32,colName}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,attOpts,xlsx,crc32,colName}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,attOpts,xlsx,crc32,colName}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -121,6 +121,12 @@ const W6={perf:60,comp:20,att:20},F=(p,c,a,sub=true)=>({submitted:sub,scores:{pe
 {const x=finalOf(W6,F('85','80','80'),null,null,false,false);assert.strictEqual(x.fin,null)}
 {const x=finalOf(W6,F('70','80','80'),F('70','80','80'),{perf:'90',comp:''},true,false);assert.strictEqual(x.r1.perf,86);assert.strictEqual(x.r1.comp,80);assert.strictEqual(x.r1.att,80)} // 90*.8+70*.2
 {const x=finalOf(W6,F('90','90','50'),null,null,false,true);assert.strictEqual(x.fin,82);assert.strictEqual(x.g,'D+')}      // 60 미만 지표 → D+
+// 첨부 자료: 근거 대상(KPI · 상시업무 · 추가 성과)과 파일명을 함께 적어야 제출된다
+{const its=[{id:'a',sec:'kpi',name:'수주'}],rt=[{id:'r',sec:'routine',name:'급여'}],f=(at,o={})=>{const d=S();d.kres.r={result:'12회'};d.attach=at;return selfBad({...d,...o},its,rt).filter(x=>x.startsWith('첨부'))};
+ assert.deepStrictEqual(f([{item:'',file:'',what:''}]),[]);assert.deepStrictEqual(f([{item:'a',file:'1.pdf'},{item:'r',file:'2.pdf'}]),[]);
+ assert.strictEqual(f([{item:'',file:'1.pdf'}]).length,1);assert.strictEqual(f([{item:'a',file:''}]).length,1);assert.strictEqual(f([{item:'지워진 항목',file:'1.pdf'}]).length,1);assert.strictEqual(f([{item:'x0',file:'1.pdf'}]).length,1);
+ assert.deepStrictEqual(f([{item:'x0',file:'1.pdf'}],{extra:[{goal:'g',result:'r'}]}),[]);
+ assert.deepStrictEqual(attOpts(its,rt,[],false).map(g=>g[0]),['KPI','상시업무'])}
 // 엑셀 파일: zip 검사값 · 칸 이름 · 글자는 수식이 아니라 글자로 · 못 쓰는 글자는 뺀다
 assert.strictEqual(crc32(Buffer.from('123456789')),0xcbf43926);assert.deepStrictEqual([0,25,26,701,702].map(colName),['A','Z','AA','ZZ','AAA']);
 {const t=Buffer.from(xlsx([['가',['이름','점수'],[['=1+1 <&\u0001',82.5]]]])).toString('utf8');assert(t.startsWith('PK')&&t.includes('t="inlineStr"><is><t xml:space="preserve">=1+1 &lt;&amp;</t>')&&t.includes('<v>82.5</v>')&&!t.includes('<f>'))}
