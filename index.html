@@ -560,14 +560,17 @@ function note(k,m){if((notes.get(k)||'')===(m||''))return;m?notes.set(k,m):notes
  if(!w){w=document.createElement('div');w.id='notes';w.className='noprint';w.setAttribute('role','alert');w.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;max-width:min(460px,calc(100vw - 32px));padding:14px 18px;border-radius:10px;background:#8a1f11;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.append(w)}
  w.innerHTML=[...notes].map(([,x])=>`<div style="margin:4px 0">${x}</div>`).join('')}
 const loadBad=()=>note('load','일부 내용을 불러오지 못했습니다. 저장하지 말고 새로고침해 주세요. '+RELOAD);
-const noLoad=()=>empty('내용을 불러오지 못했습니다','인터넷 연결을 확인한 뒤 새로고침해 주세요. 저장된 내용은 그대로 있습니다.<br><br>'+RELOAD);
+const noLoad=()=>empty('내용을 불러오지 못했습니다',(quota?'오늘 사용할 수 있는 양을 모두 썼습니다. 오후 5시 이후에 새로고침해 주세요.':'인터넷 연결을 확인한 뒤 새로고침해 주세요.')+' 저장된 내용은 그대로 있습니다.<br><br>'+RELOAD);
 // 저장이 10초 넘게 끝나지 않으면 알린다 (끊긴 동안 Firestore는 연결될 때까지 말없이 기다린다)
-let pendN=0;
-function pend(p){pendN++;const t=setTimeout(()=>note('save','아직 저장되지 않았습니다. 인터넷 연결을 확인해 주세요. 연결되면 자동으로 저장되니 이 창을 닫지 마세요.'),10000);return p.finally(()=>{clearTimeout(t);if(!--pendN)note('save')})}
+// Firebase 하루 한도를 넘으면 저장이 오류 없이 멈춘다. 한도 오류는 Firestore 로그에만 나오므로 거기서 알아낸다. 한도는 미국 태평양 시간 0시(한국 오후 4 ~ 5시)에 풀린다
+const QUOTA='오늘 저장할 수 있는 양을 모두 써서 아직 저장되지 않았습니다. 인터넷 문제가 아닙니다. 쓴 내용을 따로 적어 두고 오후 5시 이후에 다시 저장해 주세요. 계속되면 경영관리팀에 알려 주세요.';
+let pendN=0,quota=false;const pendMsg=()=>note('save',quota?QUOTA:'아직 저장되지 않았습니다. 인터넷 연결을 확인해 주세요. 연결되면 자동으로 저장되니 이 창을 닫지 마세요.');
+firebase.onLog?.(l=>{if(/resource-exhausted/.test(l.message)){quota=true;if(pendN)pendMsg()}});
+function pend(p){pendN++;const t=setTimeout(pendMsg,10000);return p.finally(()=>{clearTimeout(t);if(!--pendN){quota=false;note('save')}})}
 // 미처 잡지 못한 에러: 멈춘 채로 두지 않고 알린다
 const oops=e=>{const x=e.reason||e.error;if(!x||document.getElementById('boot'))return;console.error(x);toast('화면에 문제가 생겼습니다. 새로고침한 뒤 다시 시도해 주세요.')};
 addEventListener('error',oops);addEventListener('unhandledrejection',oops);
-function errMsg(e){if(netErr(e))return failMsg(e);if(e?.code==='permission-denied')secDeny('저장 거부 · '+(location.hash||'#home'));return e?.code==='permission-denied'?'저장 권한이 없습니다. 이미 제출했거나 권한이 없는 항목입니다.':e?.code==='resource-exhausted'?'저장 공간이 가득 찼습니다.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'}
+function errMsg(e){if(netErr(e))return failMsg(e);if(e?.code==='permission-denied')secDeny('저장 거부 · '+(location.hash||'#home'));return e?.code==='permission-denied'?'저장 권한이 없습니다. 이미 제출했거나 권한이 없는 항목입니다.':e?.code==='resource-exhausted'?QUOTA:'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'}
 const empty=(h,p)=>`<div class="panel empty"><h2>${h}</h2><p>${p}</p></div>`;
 function setPath(o,p,v){const ks=p.split('.');let c=o;for(const k of ks.slice(0,-1))c=c[k]??(c[k]={});c[ks.at(-1)]=v}
 
@@ -1298,10 +1301,12 @@ function decide(ok){const aid=sel,d=agr[aid],c=lines[aid]?.chain||[],msg=($('#ev
  const patch=!ok?{st:'rejected',step:d.step,msg}:last?{st:'done',step:d.step,msg:''}:{st:'review',step:d.step+1,msg:''};
  confirmBox(`${esc(meta(aid).title)}${ok?`를 ${act}할까요?`:'의 수정을 요청할까요?'}`,`<p>${!ok?`수정 요청 사항: ${esc(msg)}<br>작성자가 고쳐서 처음부터 다시 제출합니다.`:last?'확정되면 이 목표합의서로 2027년을 평가합니다.':`다음 차례: ${esc(who(c[d.step+1]))}`}</p>`,act,
   ()=>run(()=>db.doc('agr/'+aid).update({...patch,log:logAdd(d,act,ok?'':msg),decidedAt:Date.now()}),ok?`${act}했습니다.`:'수정을 요청했습니다.'))}
-async function syncLines(){if(syncing)return;syncing=true;try{const want=Object.fromEntries(allAids().map(a=>[a,{author:meta(a).author||null,chain:chainOf(a),parent:parentAid(meta(a))}])),b=db.batch();let n=0;
- for(const[id,v]of Object.entries(want)){if(JSON.stringify(lines[id]??null)!==JSON.stringify(v)){b.set(db.doc('lines/'+id),v);n++}}
- for(const id of Object.keys(lines))if(!want[id]){b.delete(db.doc('lines/'+id));n++}
- if(n)await b.commit();note('line')}catch(e){console.error(e);note('line','승인 단계를 갱신하지 못했습니다. 30초마다 다시 시도합니다. 이 알림이 사라질 때까지 창을 닫지 마세요.');setTimeout(trySync,30000)}syncing=false}
+// 버전이 다른 창이 함께 열려 있으면 서로 덮어쓰기를 끝없이 되풀이해 하루 저장 한도를 다 쓴다. 그래서 설정이 바뀌기 전에는 같은 값을 한 번만 쓴다
+const lineDone=new Map();let cfgJ='';
+async function syncLines(){if(syncing)return;syncing=true;let clash=false;const once=(id,j)=>lineDone.get(id)===j?!(clash=true):!!lineDone.set(id,j);try{const want=Object.fromEntries(allAids().map(a=>[a,{author:meta(a).author||null,chain:chainOf(a),parent:parentAid(meta(a))}])),b=db.batch();let n=0;
+ for(const[id,v]of Object.entries(want)){const j=JSON.stringify(v);if(JSON.stringify(lines[id]??null)!==j&&once(id,j)){b.set(db.doc('lines/'+id),v);n++}}
+ for(const id of Object.keys(lines))if(!want[id]&&once(id,'')){b.delete(db.doc('lines/'+id));n++}
+ if(n)await b.commit();note('line',clash?'다른 창에 이전 버전의 성과관리 사이트가 열려 있습니다. 다른 창을 모두 닫은 뒤 이 창을 새로고침해 주세요. '+RELOAD:'')}catch(e){console.error(e);lineDone.clear();note('line','승인 단계를 갱신하지 못했습니다. 30초마다 다시 시도합니다. 이 알림이 사라질 때까지 창을 닫지 마세요.');setTimeout(trySync,30000)}syncing=false}
 async function setCfg(patch,msg){busy=true;try{await secLog('설정 변경',['config/main'],cfgTxt(patch),b=>b.update(db.doc('config/main'),patch));if(msg)toast(msg)}catch(e){toast(errMsg(e))}busy=false;render()}
 
 // ───────── 이벤트 ─────────
@@ -1548,7 +1553,7 @@ async function start(u){
  $('#logout').hidden=$('#pwbtn').hidden=false;$('#logout').title=email.split('@')[0];
  const timer=setTimeout(()=>{if(!cfgOk)$('#app').innerHTML=noLoad()},10000);
  route();
- live(db.doc('config/main'),s=>{clearTimeout(timer);const first=!cfgOk;cfg=normCfg(s.exists?s.data():null);cfgOk=true;trySync();render();if(first)enter()},e=>{clearTimeout(timer);fail(e);if(!cfgOk)$('#app').innerHTML=noLoad()});
+ live(db.doc('config/main'),s=>{clearTimeout(timer);const first=!cfgOk;cfg=normCfg(s.exists?s.data():null);cfgOk=true;const j=JSON.stringify(cfg);if(j!==cfgJ){cfgJ=j;lineDone.clear()}trySync();render();if(first)enter()},e=>{clearTimeout(timer);fail(e);if(!cfgOk)$('#app').innerHTML=noLoad()});
  live(db.collection('lines'),q=>{lines={};q.docs.forEach(d=>lines[d.id]=d.data());linesOk=true;trySync();render()},fail);
  live(db.doc('self/'+me),s=>{mySelf=s.exists?s.data():null;render()},fail);
  live(db.collection('evst'),q=>{evst={};q.docs.forEach(d=>evst[d.id]=d.data());render()},fail);
