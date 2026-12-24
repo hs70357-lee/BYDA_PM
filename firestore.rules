@@ -142,8 +142,15 @@ service cloud.firestore {
     }
     // 평가 시작일부터 (비어 있으면 바로)
     function begun(k) { return todayKst() >= evDay(k); }
-    function rater1(id) { return rater(id, 0) && begun('firstFrom'); }
-    function rater2(id) { return rater(id, 1) && begun('secondFrom'); }
+    // 연말 평가 시작일이 됐는지. 일정(config/main.stages)은 화면이 늘 같은 순서로 저장하고 연말 평가('ev')가 일곱 번째다. 다르면 닫힌다
+    function evOpen() {
+      let s = cfgm().get('stages', []);
+      return s.size() > 6 && s[6].k == 'ev' && s[6].from != '' && todayKst() >= int(s[6].from.replace('-', ''));
+    }
+    function rater1(id) { return rater(id, 0) && evOpen() && begun('firstFrom'); }
+    function rater2(id) { return rater(id, 1) && evOpen() && begun('secondFrom'); }
+    // 1차 평가를 새로 쓸 수 있는지: 자기평가가 제출됐거나, 내지 않은 채 자기평가 마감일이 지났을 때 (index.html의 rateWait와 같은 기준)
+    function selfIn(id) { return done('self', id) || (evDay('selfDue') != 0 && todayKst() > evDay('selfDue')); }
     function done(col, id) {
       return exists(/databases/$(database)/documents/$(col)/$(id))
         && get(/databases/$(database)/documents/$(col)/$(id)).data.get('submitted', false) == true;
@@ -164,21 +171,21 @@ service cloud.firestore {
       allow write: if isMaster() || (isMe(id) && onlyKey('self', id))
         || (rater(id, 0) && onlyKey('first', id)) || (rater(id, 1) && onlyKey('second', id));
     }
-    // 자기평가 self/{uid}: 본인은 제출 전 또는 마감일까지 수정, 1 · 2차 평가자는 평가 시작일부터 제출된 것만 읽기
+    // 자기평가 self/{uid}: 본인은 연말 평가 시작일부터, 제출 전 또는 마감일까지 수정, 1 · 2차 평가자는 평가 시작일부터 제출된 것만 읽기
     match /self/{id} {
       allow read: if isMaster() || isMe(id)
         || ((rater1(id) || rater2(id)) && resource != null && resource.data.get('submitted', false) == true);
       allow delete: if isMaster() && logged('self/' + id);
       allow create, update: if (isMaster() && logged('self/' + id))
-        || (isMe(id) && menuOn('eval') && (notSubmitted() || todayKst() <= evDay('selfDue')) && selfOk());
+        || (isMe(id) && menuOn('eval') && evOpen() && (notSubmitted() || todayKst() <= evDay('selfDue')) && selfOk());
     }
-    // 1차 평가 first/{uid}: 1차 평가자가 작성, 2차 평가자는 제출된 것만 참고. 피평가자는 볼 수 없음
+    // 1차 평가 first/{uid}: 1차 평가자가 자기평가 제출 뒤에 작성, 2차 평가자는 제출된 것만 참고. 피평가자는 볼 수 없음
     match /first/{id} {
       allow read: if isMaster() || rater1(id)
         || (rater2(id) && resource != null && resource.data.get('submitted', false) == true);
       allow delete: if isMaster() && logged('first/' + id);
       allow create, update: if (isMaster() && logged('first/' + id))
-        || (rater1(id) && menuOn('eval') && (notSubmitted() || todayKst() <= evDay('firstDue')) && evalOk());
+        || (rater1(id) && menuOn('eval') && (notSubmitted() ? selfIn(id) : todayKst() <= evDay('firstDue')) && evalOk());
     }
     // 2차 평가 second/{uid}: 2차 평가자만, 1차 평가가 제출된 뒤에만 작성
     match /second/{id} {
