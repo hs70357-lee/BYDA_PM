@@ -1,7 +1,7 @@
 // node test/calc.test.js — index.html의 CALC 블록(비율 · 목표합의서 검증)을 검사한다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8').replace(/\r/g,'').match(/\/\/ CALC-START.*\n([\s\S]*?)\/\/ CALC-END/)[1];
-const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,attOpts,guideOk,guideCnt,distCnt,calMerge,calBad,xlsx,crc32,colName}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,attOpts,guideOk,guideCnt,distCnt,calMerge,calBad,xlsx,crc32,colName}')();
+const {mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,attOpts,guideOk,guideCnt,distCnt,calMerge,calBad,xlsx,crc32,colName,rateWait}=new Function(src+'\nreturn{mixOf,effW,secsOf,agrBad,MAXN,moveSel,selfBad,wScore,gradeOf,evalBad,finalOf,splitRt,rtText,effAgr,msInQ,chkItems,chkBad,verDiff,attOpts,guideOk,guideCnt,distCnt,calMerge,calBad,xlsx,crc32,colName,rateWait}')();
 
 // 평가 비율: 팀원 6:2:2, 리더 7:2:1 / 성과 안: 경영관리 · 재무 KPI 6:상시 4, 그 외 8:2, 연구소 프로젝트 80
 assert.deepStrictEqual(mixOf({type:'팀원',team:'영업팀'}),{W:{perf:60,comp:20,att:20},parts:{kpi:80,routine:20}});
@@ -138,3 +138,15 @@ const W6={perf:60,comp:20,att:20},F=(p,c,a,sub=true)=>({submitted:sub,scores:{pe
 assert.strictEqual(crc32(Buffer.from('123456789')),0xcbf43926);assert.deepStrictEqual([0,25,26,701,702].map(colName),['A','Z','AA','ZZ','AAA']);
 {const t=Buffer.from(xlsx([['가',['이름','점수'],[['=1+1 <&\u0001',82.5]]]])).toString('utf8');assert(t.startsWith('PK')&&t.includes('t="inlineStr"><is><t xml:space="preserve">=1+1 &lt;&amp;</t>')&&t.includes('<v>82.5</v>')&&!t.includes('<f>'))}
 console.log('final ok');
+
+// 1차 평가는 자기평가 제출 뒤(또는 자기평가 마감이 지난 뒤), 2차 평가는 1차 제출 뒤에만
+const T='2028-01-10';
+assert.strictEqual(rateWait(1,{},{},T),'self');
+assert.strictEqual(rateWait(1,{self:true},{},T),'');
+assert.strictEqual(rateWait(1,{},{selfDue:'2028-01-10'},T),'self'); // 마감 당일은 아직 기다린다
+assert.strictEqual(rateWait(1,{},{selfDue:'2028-01-09'},T),'');
+assert.strictEqual(rateWait(1,{self:true},{firstFrom:'2028-01-11'},T),'date');
+assert.strictEqual(rateWait(2,{self:true},{},T),'first');
+assert.strictEqual(rateWait(2,{first:true},{},T),'');
+assert.strictEqual(rateWait(2,{first:true},{secondFrom:'2028-01-11'},T),'date');
+console.log('rateWait ok');
