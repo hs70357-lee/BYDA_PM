@@ -1217,8 +1217,9 @@ function aCfg(){cfgD=cfgD||clone({title:cfg.title,stages:cfg.stages,metrics:cfg.
  <div class="bar"><button class="btn ghost" data-act="resetCfg">되돌리기</button><button class="btn" data-act="saveCfg" ${busy?'disabled':''}>설정 저장</button></div></div>`}
 
 // ───────── 이름 · 화면 그리기 ─────────
-function needIds(){const s=new Set([me,cfg?.ceo,...Object.values(cfg?.div||{}),...Object.values(cfg?.lead||{})]);roster().forEach(r=>s.add(r.id));Object.values(lines).forEach(l=>{s.add(l.author);(l.chain||[]).forEach(x=>s.add(x))});Object.values(agr).forEach(d=>(d.log||[]).forEach(l=>s.add(l.by)));if(rf?.id)s.add(rf.id);s.delete('HR');return[...s].filter(Boolean)}
-async function loadNames(){if(!user)return;const ids=needIds().filter(i=>!names[i]?.name);if(!ids.length)return;try{const ps=await user.profiles(ids);let ch=false;for(const i of ids)if(ps[i]){names[i]=ps[i];ch=true}if(ch)render()}catch{}}
+function needIds(){const s=new Set([me,cfg?.ceo,...Object.values(cfg?.div||{}),...Object.values(cfg?.lead||{})]);Object.values(lines).forEach(l=>{if(l.author===me||(l.chain||[]).includes(me)){s.add(l.author);l.chain.forEach(x=>s.add(x))}});Object.values(cals).forEach(c=>Object.keys(c.base||{}).forEach(x=>s.add(x)));Object.values(agr).forEach(d=>(d.log||[]).forEach(l=>s.add(l.by)));if(rf?.id)s.add(rf.id);s.delete('HR');return[...s].filter(Boolean)}
+const asked=new Set(); // 이미 물어본 이름 (다시 그릴 때마다 또 읽지 않게)
+async function loadNames(){if(!user||admin)return;const ids=needIds().filter(i=>!names[i]?.name&&!asked.has(i));if(!ids.length)return;ids.forEach(i=>asked.add(i));try{const ps=await user.profiles(ids);let ch=false;for(const i of ids)if(ps[i]){names[i]=ps[i];ch=true}if(ch)render()}catch{ids.forEach(i=>asked.delete(i))}}
 let listKey=''; // 검토함 · 평가 명단의 스크롤 위치를 이어 갈지 판단
 function render(){if(mustPw)return;
  const on=!!db&&!!cfg,rv=master||Object.values(lines).some(l=>(l.chain||[]).includes(me))||(on&&rateList().length>0)||(on&&myCals().length>0);
@@ -1234,7 +1235,7 @@ function render(){if(mustPw)return;
  $('#hero').hidden=!db;$('#heroT').textContent=HERO[0];$('#cycle').textContent=HERO[1];
  if(!db||!cfgOk)return;
  if(!cfg){app.innerHTML=master?`<div class="panel empty"><h2>KPI가 아직 설정되지 않았습니다</h2><p>기본 일정으로 시작한 뒤 계정 · 조직 · 대상자를 등록합니다.</p><p style="margin-top:18px"><button class="btn" data-act="init">기본 설정으로 시작</button></p></div>`:empty('KPI가 아직 준비되지 않았습니다','경영관리팀에서 KPI를 열면 이 화면에서 작성할 수 있습니다.');return}
- subAgr();subChk();subCal();
+ subAgr();subChk();subCal();subEvst();
  // 다시 그린 뒤에도 쓰던 칸의 커서를 유지한다
  const ae=document.activeElement,fp=ae?.dataset?.p,fc=ae?.dataset?.ctx,fid=ae?.id,s0=ae?.selectionStart,s1=ae?.selectionEnd,keepMsg=$('#evMsg')?.value;
  if(!$('#modal').hidden&&ae&&$('#modal').contains(ae))return;
@@ -1283,9 +1284,10 @@ async function resetAgr(aids,why){for(let i=0;i<aids.length;i+=5){const old={};
  await secLog('목표합의서 초기화',refs,`${aids.slice(i,i+5).map(a=>meta(a).title).join(', ')} · 사유: ${why}`,b=>refs.forEach(r=>b.delete(db.doc(r))),old);aids.slice(i,i+5).forEach(a=>delete drafts[a])}}
 function askReset(aids,title){if(!master||!verReady())return;if(!chkAll)return toast('분기 점검을 아직 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');aids=aids.filter(a=>agr[a]);if(!aids.length)return toast('초기화할 합의서가 없습니다.');const n=Object.keys(chkst).filter(k=>aids.includes(cAid(k))).length;
  askWhy(`${esc(title)} 초기화할까요?`,`<p><b>${aids.length}건</b>의 입력 내용과 승인 상태를 모두 지우고 미작성으로 되돌립니다.${n?` 분기 점검 ${n}건도 함께 지웁니다.`:''}${aids.some(a=>a[0]!=='p')?' 이 합의서의 KPI에 연결된 아래 단계 합의서는 상위 목표를 다시 골라야 합니다.':''}</p><p class="note">지우기 전 내용은 보안 기록에 남지만, 화면에서 바로 되살리는 버튼은 없습니다.${aids.length>1?' 보관이 필요하면 먼저 ‘엑셀 파일 받기’로 받아 두세요.':''}</p>`,`${aids.length}건 초기화`,w=>run(()=>resetAgr(aids,w),`${aids.length}건을 초기화했습니다.`))}
-let seclog=[];
+let seclog=null;
+function subSec(){sub('seclog',db.collection('seclog').orderBy('at','desc').limit(300),q=>{seclog=q.docs.map(d=>d.data());if(aTab==='sec')render()})}
 const secAt=x=>x.at?.toMillis?.()??x.at??Date.now();
-function aSec(){return `<div class="panel"><div class="tblhead"><h2>보안 기록 <span class="lab">최근 300건 · 고치거나 지울 수 없습니다</span></h2>${pgFind('sec','이름 · 한 일 · 내용 검색')}</div>${seclog.length?`<div class="scroll"><table class="stack dn" data-pg="sec" data-unit="건"><thead><tr><th>시각</th><th>한 사람</th><th>한 일</th><th>내용</th></tr></thead><tbody>${seclog.map(x=>`<tr data-q="${esc([nm(x.by),x.act,x.detail].join(' ').toLowerCase())}"><td style="white-space:nowrap">${new Date(secAt(x)).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})}</td><td style="white-space:nowrap"><b>${esc(nm(x.by))}</b></td><td style="white-space:nowrap"><span class="chip ${/거부|중지 계정/.test(x.act)?'no':''}">${esc(x.act)}</span></td><td style="overflow-wrap:anywhere">${esc(x.detail)}${x.old?' <span class="lab">(이전 내용 보관됨)</span>':''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 기록이 없습니다.</p>'}
+function aSec(){subSec();if(!seclog)return loading();return `<div class="panel"><div class="tblhead"><h2>보안 기록 <span class="lab">최근 300건 · 고치거나 지울 수 없습니다</span></h2>${pgFind('sec','이름 · 한 일 · 내용 검색')}</div>${seclog.length?`<div class="scroll"><table class="stack dn" data-pg="sec" data-unit="건"><thead><tr><th>시각</th><th>한 사람</th><th>한 일</th><th>내용</th></tr></thead><tbody>${seclog.map(x=>`<tr data-q="${esc([nm(x.by),x.act,x.detail].join(' ').toLowerCase())}"><td style="white-space:nowrap">${new Date(secAt(x)).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})}</td><td style="white-space:nowrap"><b>${esc(nm(x.by))}</b></td><td style="white-space:nowrap"><span class="chip ${/거부|중지 계정/.test(x.act)?'no':''}">${esc(x.act)}</span></td><td style="overflow-wrap:anywhere">${esc(x.detail)}${x.old?' <span class="lab">(이전 내용 보관됨)</span>':''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 기록이 없습니다.</p>'}
  <p class="note">계정 · 관리자 권한 · 조직과 일정 설정 · 평가 점수와 등급 · 등급 조정 · 초기화 · 관리자의 분기 점검 처리 · 엑셀 파일 받기 · 비밀번호 변경 · 권한 거부가 남습니다. 목표합의서의 승인 · 대리 승인 · 되돌리기는 각 합의서의 이력에 남습니다. 로그인 실패는 이 기록에 남지 않습니다.</p></div>`}
 async function run(fn,msg){busy=true;render();try{await pend(fn());toast(msg)}catch(e){toast(errMsg(e))}busy=false;render()}
 // 저장값 '컨펌 요청'은 보안 규칙이 검사하므로 그대로 두고 화면 · 엑셀에서만 '제출'로 보인다
@@ -1303,7 +1305,9 @@ function decide(ok){const aid=sel,d=agr[aid],c=lines[aid]?.chain||[],msg=($('#ev
   ()=>run(()=>db.doc('agr/'+aid).update({...patch,log:logAdd(d,act,ok?'':msg),decidedAt:Date.now()}),ok?`${act}했습니다.`:'수정을 요청했습니다.'))}
 // 버전이 다른 창이 함께 열려 있으면 서로 덮어쓰기를 끝없이 되풀이해 하루 저장 한도를 다 쓴다. 그래서 설정이 바뀌기 전에는 같은 값을 한 번만 쓴다
 const lineDone=new Map();let cfgJ='';
-async function syncLines(){if(syncing)return;syncing=true;let clash=false;const once=(id,j)=>lineDone.get(id)===j?!(clash=true):!!lineDone.set(id,j);try{const want=Object.fromEntries(allAids().map(a=>[a,{author:meta(a).author||null,chain:chainOf(a),parent:parentAid(meta(a))}])),b=db.batch();let n=0;
+// 승인 단계는 설정만으로 정해진다. 마스터는 lines/에 저장해 보안 규칙이 쓰게 하고, 다른 사람은 읽지 않고 직접 계산한다
+const wantLines=()=>Object.fromEntries(allAids().map(a=>[a,{author:meta(a).author||null,chain:chainOf(a),parent:parentAid(meta(a))}]));
+async function syncLines(){if(syncing)return;syncing=true;let clash=false;const once=(id,j)=>lineDone.get(id)===j?!(clash=true):!!lineDone.set(id,j);try{const want=wantLines(),b=db.batch();let n=0;
  for(const[id,v]of Object.entries(want)){const j=JSON.stringify(v);if(JSON.stringify(lines[id]??null)!==j&&once(id,j)){b.set(db.doc('lines/'+id),v);n++}}
  for(const id of Object.keys(lines))if(!want[id]&&once(id,'')){b.delete(db.doc('lines/'+id));n++}
  if(n)await b.commit();note('line',clash?'다른 창에 이전 버전의 성과관리 사이트가 열려 있습니다. 다른 창을 모두 닫은 뒤 이 창을 새로고침해 주세요. '+RELOAD:'')}catch(e){console.error(e);lineDone.clear();note('line','승인 단계를 갱신하지 못했습니다. 30초마다 다시 시도합니다. 이 알림이 사라질 때까지 창을 닫지 마세요.');setTimeout(trySync,30000)}syncing=false}
@@ -1490,7 +1494,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;if
 
 // 사용자 디렉터리: 관리자가 만든 계정이 users/{uid}에 {name, loginId, dept, team, pos, type, disabled?}로 저장된다.
 function makeUser(){return{
- profiles:async ids=>Object.fromEntries((await Promise.all(ids.map(i=>db.doc('users/'+i).get().catch(()=>null)))).filter(s=>s?.exists).map(s=>[s.id,s.data()])),
+ // 한 명씩 읽으면 권한 확인용 읽기가 매번 붙는다. 30명씩 묶어 읽는다
+ profiles:async ids=>{const o={};for(let i=0;i<ids.length;i+=30)(await db.collection('users').where(firebase.firestore.FieldPath.documentId(),'in',ids.slice(i,i+30)).get()).docs.forEach(d=>o[d.id]=d.data());return o},
  // shortcut: 전체 사용자 목록을 브라우저에서 거른다 — 임직원이 수백 명을 넘으면 서버 쿼리로 바꿀 것
  search:async q=>{if(!allUsers)allUsers=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));q=String(q||'').trim().toLowerCase();return allUsers.filter(x=>!x.disabled&&(!q||String(x.name).toLowerCase().includes(q)||String(x.loginId).includes(q))).slice(0,10)}}}
 
@@ -1509,6 +1514,8 @@ function subAgr(){if(admin||!db)return;const sc=scope();for(const a of [...DIVS.
 // 분기 점검 · 확정본 이력 구독: 내 것과 내가 승인 단계인 것만 (관리자는 컬렉션 전체). 작성 중으로 돌아가 읽기가 막힌 점검은 상태가 바뀌면 다시 구독한다
 const chkDead={};
 function chkSub(id){const k='chk/'+id;if(subs[k]||(id in chkDead&&chkDead[id]===chkst[id]?.at))return;subs[k]=live(db.doc(k),s=>{chkGot.add(id);if(s.exists)chk[id]=s.data();else delete chk[id];render()},e=>{delete subs[k];delete chk[id];chkDead[id]=chkst[id]?.at;if(e?.code!=='permission-denied')loadBad()})}
+// 평가 진행 상태: 마스터는 전체, 평가자는 내가 평가할 사람만
+function subEvst(){if(master||!db)return;for(const{id}of rateList())sub('evst/'+id,db.doc('evst/'+id),s=>{if(s.exists)evst[id]=s.data();else delete evst[id];render()})}
 function subCal(){if(master||!db)return;for(const d of DIVS)if(cfg.div[d]===me)sub('cal/'+d,db.doc('cal/'+d),s=>{if(s.exists)cals[d]=s.data();else delete cals[d];render()});else delete cals[d]}
 function subChk(){if(admin||!db)return;for(const[a,l]of Object.entries(lines)){const own=l.author===me;if(!own&&!(l.chain||[]).includes(me))continue;
   sub('ver/'+a,db.doc('agrver/'+a),s=>{if(s.exists)agrver[a]=s.data();else delete agrver[a];render()});
@@ -1553,10 +1560,10 @@ async function start(u){
  $('#logout').hidden=$('#pwbtn').hidden=false;$('#logout').title=email.split('@')[0];
  const timer=setTimeout(()=>{if(!cfgOk)$('#app').innerHTML=noLoad()},10000);
  route();
- live(db.doc('config/main'),s=>{clearTimeout(timer);const first=!cfgOk;cfg=normCfg(s.exists?s.data():null);cfgOk=true;const j=JSON.stringify(cfg);if(j!==cfgJ){cfgJ=j;lineDone.clear()}trySync();render();if(first)enter()},e=>{clearTimeout(timer);fail(e);if(!cfgOk)$('#app').innerHTML=noLoad()});
- live(db.collection('lines'),q=>{lines={};q.docs.forEach(d=>lines[d.id]=d.data());linesOk=true;trySync();render()},fail);
+ live(db.doc('config/main'),s=>{clearTimeout(timer);const first=!cfgOk;cfg=normCfg(s.exists?s.data():null);cfgOk=true;const j=JSON.stringify(cfg);if(j!==cfgJ){cfgJ=j;lineDone.clear();if(!master&&cfg){const f=()=>{lines=wantLines();linesOk=true;render()};if(linesOk)setTimeout(f,5000);else{lines=wantLines();linesOk=true}}}trySync();render();if(first)enter()},e=>{clearTimeout(timer);fail(e);if(!cfgOk)$('#app').innerHTML=noLoad()});
+ if(master)live(db.collection('lines'),q=>{lines={};q.docs.forEach(d=>lines[d.id]=d.data());linesOk=true;trySync();render()},fail);
  live(db.doc('self/'+me),s=>{mySelf=s.exists?s.data():null;render()},fail);
- live(db.collection('evst'),q=>{evst={};q.docs.forEach(d=>evst[d.id]=d.data());render()},fail);
+ if(master)live(db.collection('evst'),q=>{evst={};q.docs.forEach(d=>evst[d.id]=d.data());render()},fail);
  if(admin){
   live(db.collection('agr'),q=>{agr={};q.docs.forEach(d=>agr[d.id]=d.data());render()},fail);
   live(db.collection('users'),q=>{allUsers=q.docs.map(d=>({id:d.id,...d.data()}));q.docs.forEach(d=>names[d.id]=d.data());render()},e=>{fail(e);refreshUsers()});
@@ -1565,7 +1572,6 @@ async function start(u){
   live(db.collection('chkst'),q=>{chkst={};q.docs.forEach(d=>chkst[d.id]=d.data());render()},fail);
   live(db.collection('agrver'),q=>{agrver={};q.docs.forEach(d=>agrver[d.id]=d.data());verOk=true;render()},fail);
   if(master)live(db.collection('admins'),q=>{admins=new Map(q.docs.map(d=>[d.id,d.data().role||'master']));render()},fail);
-  if(master)live(db.collection('seclog').orderBy('at','desc').limit(300),q=>{seclog=q.docs.map(d=>d.data());if(aTab==='sec')render()},fail);
   if(master)live(db.collection('cal'),q=>{cals={};q.docs.forEach(d=>cals[d.id]=d.data());render()},fail);
   if(master)live(db.collection('final'),q=>{finals={};q.docs.forEach(d=>finals[d.id]=d.data());render()},fail);
  }
