@@ -272,6 +272,12 @@ service cloud.firestore {
     function agrKeys() {
       return request.resource.data.keys().hasOnly(['kind', 'items', 'ms', 'routine', 'st', 'step', 'msg', 'log', 'at', 'decidedAt']);
     }
+    // 작성 시작일이 됐는지: 부문 · 팀은 첫 번째 일정('s2'), 리더 · 개인은 두 번째 일정('s3'). 시작일이 비어 있으면 닫힌다 (index.html의 writable과 같은 기준)
+    function agrOpen(a) {
+      let s = cfgm().get('stages', []);
+      let i = a.matches('^[dt]_.*') ? 0 : 1;
+      return s.size() > 1 && s[i].k == ['s2', 's3'][i] && s[i].from != '' && todayKst() >= int(s[i].from.replace('-', ''));
+    }
     match /agr/{a} {
       allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
       // 작성자: 임시저장은 이력 그대로, 컨펌 요청은 '컨펌 요청' 1건 추가
@@ -280,7 +286,7 @@ service cloud.firestore {
       allow delete: if isMaster() && logged('agr/' + a);
       allow create, update: if (manages(a) && (logOk(1)
               || (logOk(0) && ((isAuthor(a) && editable() && request.resource.data.get('st', '') == 'draft') || logged('agr/' + a)))))
-        || (isAuthor(a) && menuOn('mine') && editable() && agrKeys() && request.resource.data.get('step', -1) == 0
+        || (isAuthor(a) && menuOn('mine') && agrOpen(a) && editable() && agrKeys() && request.resource.data.get('step', -1) == 0
             && ((request.resource.data.get('st', '') == 'draft' && logOk(0))
               || (request.resource.data.get('st', '') == 'review' && logOk(1)
                   && request.resource.data.log[request.resource.data.log.size() - 1].act == '컨펌 요청')))
