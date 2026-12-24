@@ -125,7 +125,8 @@ textarea,input[type=text],input[type=password],input[type=number],input[type=dat
 textarea{resize:vertical;min-height:88px;line-height:1.5}
 textarea.sm{min-height:64px}
 textarea.auto{min-height:44px;height:44px;resize:none;overflow:hidden}
-.cr .req,.cr .req:focus{border-color:#d93025;background:#fff4f4;box-shadow:0 0 0 1px #d93025}
+.cr .req,.cr .req:focus,#app .miss,#app .miss:focus{border-color:#d93025;background:#fff4f4;box-shadow:0 0 0 1px #d93025}
+#app .chips.miss{border-radius:8px;padding:6px}
 input:disabled,textarea:disabled,select:disabled{opacity:.8;cursor:default}
 .fld{margin-top:16px}.fld label{display:block;font-weight:500;margin-bottom:8px}
 .fld label small{font-weight:400;color:var(--mute)}
@@ -399,20 +400,23 @@ const MAXN=5,maxOf=sec=>sec==='routine'?10:MAXN;
 function splitRt(t){const L=trim(t).split('\n').map(trim).filter(Boolean),n=maxOf('routine');return L.length>n?[...L.slice(0,n-1),L.slice(n-1).join(' / ')]:L}
 // 상시업무 항목을 한 줄 글로 (자기평가 화면에서 보여 준다)
 const rtText=d=>d.items.filter(i=>i.sec==='routine'&&trim(i.name)).map(i=>`${trim(i.name)}${trim(i.weight)?` (${i.weight}%)`:''}`).join(' / ');
-function agrBad(m,d){const e=[];
- for(const[sec,label,lo,hi]of secsOf(m)){const its=d.items.filter(i=>i.sec===sec);
-  if(!its.length)e.push(`${label}: 1개 이상 넣어 주세요.`);if(its.length>maxOf(sec))e.push(`${label}: 최대 ${maxOf(sec)}개까지 쓸 수 있습니다.`);
+// 제출 검사: 안내 문장 목록을 돌려주고, 고칠 칸의 경로(data-p)는 at에 담는다 (붉은 박스 표시용)
+function agrBad(m,d,at=[]){const e=[],no=(t,...ps)=>{e.push(t);at.push(...ps)};
+ for(const[sec,label,lo,hi]of secsOf(m)){const its=d.items.filter(i=>i.sec===sec),P=(it,f)=>`items.${d.items.indexOf(it)}.${f}`;let wOk=true;
+  if(!its.length)no(`${label}: 1개 이상 넣어 주세요.`,'+'+sec);if(its.length>maxOf(sec))no(`${label}: 최대 ${maxOf(sec)}개까지 쓸 수 있습니다.`);
   its.forEach((it,i)=>{const n=`${label} ${i+1}`;
-   if(sec==='kpi'&&!it.link)e.push(`${n}: 연결할 상위 목표를 골라 주세요.`);
-   if(sec==='prod'&&!it.prod)e.push(`${n}: 제품을 골라 주세요.`);
-   if(sec==='proj'&&!it.role)e.push(`${n}: 기여도를 골라 주세요.`);
-   if(!trim(it.name))e.push(`${n}: 이름을 넣어 주세요.`);
-   if(m.k!=='div'&&sec!=='routine'&&!trim(it.formula))e.push(`${n}: ${sec==='proj'?'본인 담당 범위':'산식 · 측정 방법'}을 넣어 주세요.`);
-   if(sec!=='routine'&&!trim(it.target))e.push(`${n}: 목표값을 넣어 주세요.`);
-   const w=num(it.weight);if(w==null||w<lo||w>hi)e.push(`${n}: 가중치는 ${lo} ~ ${hi}% 사이로 넣어 주세요.`);
-   if(m.k!=='div'&&sec!=='routine'&&!d.ms.some(x=>x.item===it.id&&trim(x.plan)&&num(x.m)))e.push(`${n}: 마일스톤(시작월 · 계획)을 1개 이상 넣어 주세요.`)});
-  const s=wSum(its);if(its.length&&s!==100)e.push(`${label}: 가중치 합계가 ${s}%입니다. 100%로 맞춰 주세요.`)}
- d.ms.forEach((x,i)=>{if(!d.items.some(it=>it.id===x.item))e.push(`마일스톤 ${i+1}: 연결된 항목을 골라 주세요.`);if(num(x.m2)&&num(x.m2)<num(x.m))e.push(`마일스톤 ${i+1}: 종료월이 시작월보다 빠릅니다.`)});
+   if(sec==='kpi'&&!it.link)no(`${n}: 연결할 상위 목표를 골라 주세요.`,P(it,'link'));
+   if(sec==='prod'&&!it.prod)no(`${n}: 제품을 골라 주세요.`,P(it,'prod'));
+   if(sec==='proj'&&!it.role)no(`${n}: 기여도를 골라 주세요.`,P(it,'role'));
+   if(!trim(it.name))no(`${n}: 이름을 넣어 주세요.`,P(it,'name'));
+   if(m.k!=='div'&&sec!=='routine'&&!trim(it.formula))no(`${n}: ${sec==='proj'?'본인 담당 범위':'산식 · 측정 방법'}을 넣어 주세요.`,P(it,'formula'));
+   if(sec!=='routine'&&!trim(it.target))no(`${n}: 목표값을 넣어 주세요.`,P(it,'target'));
+   const w=num(it.weight);if(w==null||w<lo||w>hi){wOk=false;no(`${n}: 가중치는 ${lo} ~ ${hi}% 사이로 넣어 주세요.`,P(it,'weight'))}
+   if(m.k!=='div'&&sec!=='routine'&&!d.ms.some(x=>x.item===it.id))no(`${n}: 마일스톤을 1개 이상 넣어 주세요.`,'+ms')});
+  const s=wSum(its);if(its.length&&s!==100)no(`${label}: 가중치 합계가 ${s}%입니다. 100%로 맞춰 주세요.`,...(wOk?its.map(it=>P(it,'weight')):[]))}
+ d.ms.forEach((x,i)=>{const n=`마일스톤 ${i+1}`,P=f=>`ms.${i}.${f}`;if(!d.items.some(it=>it.id===x.item))no(`${n}: 연결된 항목을 골라 주세요.`,P('item'));
+  if(m.k!=='div')for(const[f,t]of[['m','시작월을 골라'],['plan','계획을 넣어'],['out','산출물 · 확인 방법을 넣어']])if(!trim(x[f]))no(`${n}: ${t} 주세요.`,P(f));
+  if(num(x.m2)&&num(x.m2)<num(x.m))no(`${n}: 종료월이 시작월보다 빠릅니다.`,P('m'),P('m2'))});
  return e}
 // 선택한 줄을 한 칸 위(dir<0) · 아래(dir>0)로 옮긴다. 같은 묶음(ok) 안에서만, 선택한 줄끼리는 순서를 지킨다
 function moveSel(arr,ok,sel,dir){const pos=arr.map((x,i)=>ok(x)?i:-1).filter(i=>i>=0),o=dir<0?pos:pos.slice().reverse();
@@ -421,20 +425,20 @@ function moveSel(arr,ok,sel,dir){const pos=arr.map((x,i)=>ok(x)?i:-1).filter(i=>
 const int100=v=>/^\d{1,3}$/.test(trim(v))&&+v<=100;
 // 첨부 자료의 근거 대상: [묶음 이름, [[값, 보이는 이름], …]]. 값 = 항목 id · 추가 성과 x0~x2 · 상시업무를 글로 쓴 예전 합의서는 rt
 const attOpts=(its,rts,extra,txt)=>[['KPI',its.map((it,i)=>[it.id,`${it.sec==='prod'?'제품 KPI':'KPI'} ${i+1}. ${trim(it.name)}`])],['상시업무',[...rts.map((it,i)=>[it.id,`상시업무 ${i+1}. ${trim(it.name)}`]),...(txt?[['rt','상시업무']]:[])]],['추가 성과',extra.map((x,i)=>['x'+i,`추가 성과 ${i+1}. ${trim(x.goal)}`])]].filter(g=>g[1].length);
-function selfBad(d,its,rt){const e=[],kr=id=>d.kres?.[id]||{};
- its.forEach((it,i)=>{const n=`성과 ${i+1} (${trim(it.name)||'이름 없음'})`;if(!trim(kr(it.id).result))e.push(`${n}: 결과를 적어 주세요.`);if(trim(kr(it.id).share)&&!int100(kr(it.id).share))e.push(`${n}: 기여도는 0 ~ 100 정수로 넣어 주세요.`)});
- if(rt?.length)rt.forEach((it,i)=>{if(!trim(kr(it.id).result))e.push(`상시업무 ${i+1} (${trim(it.name)}): 결과를 적어 주세요.`)});
- else if(rt&&!trim(d.routine))e.push('상시업무: 한 해 동안의 결과를 적어 주세요.');
- d.extra.forEach((x,i)=>{const n=`추가 성과 ${i+1}`;if((trim(x.goal)||trim(x.result))&&!(trim(x.goal)&&trim(x.result)))e.push(`${n}: 목표 · 과제와 결과를 모두 적어 주세요.`);if(trim(x.share)&&!int100(x.share))e.push(`${n}: 기여도는 0 ~ 100 정수로 넣어 주세요.`)});
- const at=new Set(attOpts(its,rt?.length?rt:[],d.extra,rt===true).flatMap(g=>g[1].map(o=>o[0])));
- d.attach.forEach((a,i)=>{if(!trim(a.file)&&!trim(a.what)&&!a.item)return;if(!at.has(a.item))e.push(`첨부 자료 ${i+1}: 어떤 KPI · 상시업무의 근거인지 골라 주세요.`);if(!trim(a.file))e.push(`첨부 자료 ${i+1}: 파일명을 적어 주세요.`)});
- if(!its.length&&!d.extra.some(x=>trim(x.goal)&&trim(x.result)))e.push('성과를 1개 이상 적어 주세요.');
- if(!trim(d.comp.expert)&&!trim(d.comp.second))e.push('역량: 사례를 1개 이상 적어 주세요.');
- if(d.att.some(a=>trim(a.text)&&!a.trait))e.push('태도: 사례를 적은 칸은 인재상을 골라 주세요.');
- if(!d.att.some(a=>a.trait&&trim(a.text)))e.push('태도: 인재상 사례를 1개 이상 적어 주세요.');
- if(!trim(d.regret))e.push('아쉬운 점 · 개선할 점을 적어 주세요.');
- if(!trim(d.nextGoal))e.push('내년 목표를 적어 주세요.');
- for(const[k,n]of[['perf','성과'],['comp','역량'],['att','태도']])if(!int100(d.selfScore[k]))e.push(`자기 점수 (${n}): 0 ~ 100 정수로 넣어 주세요.`);
+function selfBad(d,its,rt,at=[]){const e=[],no=(t,...ps)=>{e.push(t);at.push(...ps)},kr=id=>d.kres?.[id]||{};
+ its.forEach((it,i)=>{const n=`성과 ${i+1} (${trim(it.name)||'이름 없음'})`,k=`kres.${it.id}.`;if(!trim(kr(it.id).result))no(`${n}: 결과를 적어 주세요.`,k+'result');if(trim(kr(it.id).share)&&!int100(kr(it.id).share))no(`${n}: 기여도는 0 ~ 100 정수로 넣어 주세요.`,k+'share')});
+ if(rt?.length)rt.forEach((it,i)=>{if(!trim(kr(it.id).result))no(`상시업무 ${i+1} (${trim(it.name)}): 결과를 적어 주세요.`,`kres.${it.id}.result`)});
+ else if(rt&&!trim(d.routine))no('상시업무: 한 해 동안의 결과를 적어 주세요.','routine');
+ d.extra.forEach((x,i)=>{const n=`추가 성과 ${i+1}`;if((trim(x.goal)||trim(x.result))&&!(trim(x.goal)&&trim(x.result)))no(`${n}: 목표 · 과제와 결과를 모두 적어 주세요.`,`extra.${i}.${trim(x.goal)?'result':'goal'}`);if(trim(x.share)&&!int100(x.share))no(`${n}: 기여도는 0 ~ 100 정수로 넣어 주세요.`,`extra.${i}.share`)});
+ const ok=new Set(attOpts(its,rt?.length?rt:[],d.extra,rt===true).flatMap(g=>g[1].map(o=>o[0])));
+ d.attach.forEach((a,i)=>{if(!trim(a.file)&&!trim(a.what)&&!a.item)return;if(!ok.has(a.item))no(`첨부 자료 ${i+1}: 어떤 KPI · 상시업무의 근거인지 골라 주세요.`,`attach.${i}.item`);if(!trim(a.file))no(`첨부 자료 ${i+1}: 파일명을 적어 주세요.`,`attach.${i}.file`)});
+ if(!its.length&&!d.extra.some(x=>trim(x.goal)&&trim(x.result)))no('성과를 1개 이상 적어 주세요.',...(d.extra.length?['extra.0.goal','extra.0.result']:['+extra']));
+ if(!trim(d.comp.expert)&&!trim(d.comp.second))no('역량: 사례를 1개 이상 적어 주세요.','comp.expert','comp.second');
+ const noTr=d.att.flatMap((a,i)=>trim(a.text)&&!a.trait?[`att.${i}.trait`]:[]);if(noTr.length)no('태도: 사례를 적은 칸은 인재상을 골라 주세요.',...noTr);
+ if(!d.att.some(a=>a.trait&&trim(a.text))){const i=Math.max(0,d.att.findIndex(a=>a.trait||trim(a.text))),a=d.att[i]||{};no('태도: 인재상 사례를 1개 이상 적어 주세요.',...['trait','text'].filter(f=>!trim(a[f])).map(f=>`att.${i}.${f}`))}
+ if(!trim(d.regret))no('아쉬운 점 · 개선할 점을 적어 주세요.','regret');
+ if(!trim(d.nextGoal))no('내년 목표를 적어 주세요.','nextGoal');
+ for(const[k,n]of[['perf','성과'],['comp','역량'],['att','태도']])if(!int100(d.selfScore[k]))no(`자기 점수 (${n}): 0 ~ 100 정수로 넣어 주세요.`,'selfScore.'+k);
  return e}
 // 평가 점수: 엑셀 TRUNC(ROUND(x,6),1)처럼 소수 둘째 자리 이하 버림
 const trunc1=x=>Math.trunc(Number((Math.round(x*1e6)/1e6*10).toFixed(6)))/10;
@@ -443,7 +447,7 @@ const GRADE=[[95,'S'],[90,'A+'],[85,'A'],[80,'B+'],[75,'B'],[70,'C+'],[65,'C'],[
 function gradeOf(fin,min){if(fin==null)return'';if(min!=null&&min<60&&fin>=60)return'D+';return GRADE.find(g=>fin>=g[0])[1]}
 // W: {perf,comp,att} 백분율, sc: {perf,comp,att} 점수 글자
 function wScore(W,sc){const v=['perf','comp','att'].map(k=>num(sc?.[k]));return v.some(x=>x==null)?null:trunc1((W.perf*v[0]+W.comp*v[1]+W.att*v[2])/100)}
-function evalBad(d){const e=[];for(const[k,n]of[['perf','성과'],['comp','역량'],['att','태도']]){const v=d.scores?.[k];if(!int100(v)){e.push(`${n}: 점수를 0 ~ 100 정수로 넣어 주세요.`);continue}if((+v<60||+v>=90)&&!trim(d.why?.[k]))e.push(`${n} ${+v}점: 60점 미만 · 90점 이상은 근거를 적어 주세요.`)}return e}
+function evalBad(d,at=[]){const e=[];for(const[k,n]of[['perf','성과'],['comp','역량'],['att','태도']]){const v=d.scores?.[k];if(!int100(v)){e.push(`${n}: 점수를 0 ~ 100 정수로 넣어 주세요.`);at.push('scores.'+k);continue}if((+v<60||+v>=90)&&!trim(d.why?.[k])){e.push(`${n} ${+v}점: 60점 미만 · 90점 이상은 근거를 적어 주세요.`);at.push('why.'+k)}}return e}
 // 최종 점수 = 1차 가중 60% + 2차 가중 40%. 2차 평가자가 없으면(one) 1차 100%.
 // 연구소 팀원(lab)의 성과 · 역량 1차 점수 = PM 80% + 1차 평가자 20% (PM 점수가 있을 때), 태도는 1차 평가자 100%
 function finalOf(W,f,s,pm,lab,one){const K=['perf','comp','att'],r1={},s2={};
@@ -462,7 +466,7 @@ function guideCnt(n,g){const x=g.map(v=>n*v/100),o=x.map(Math.floor);let left=n-
 const distCnt=gs=>DIST.map(d=>gs.filter(g=>d[2].includes(g)).length);
 // 점수를 다시 불러올 때: 손대지 않은 등급은 새 산식 등급을 따르고, 조정한 등급과 사유는 그대로 둔다
 function calMerge(c,base){const grades={},why={};for(const[id,b]of Object.entries(base)){const o=c?.base?.[id],g=c?.grades?.[id],kept=o&&g&&g!==o.g;grades[id]=kept?g:b.g;why[id]=kept?c.why?.[id]||'':''}return{base,grades,why}}
-function calBad(c,name){return Object.entries(c.base).flatMap(([id,b])=>!c.grades[id]?[`${name(id)}: 등급을 골라 주세요.`]:c.grades[id]!==b.g&&!trim(c.why[id])?[`${name(id)}: ${b.g} → ${c.grades[id]} 조정 사유를 적어 주세요.`]:[])}
+function calBad(c,name,at=[]){return Object.entries(c.base).flatMap(([id,b])=>!c.grades[id]?(at.push('grades.'+id),[`${name(id)}: 등급을 골라 주세요.`]):c.grades[id]!==b.g&&!trim(c.why[id])?(at.push('why.'+id),[`${name(id)}: ${b.g} → ${c.grades[id]} 조정 사유를 적어 주세요.`]):[])}
 // ── 분기 점검 · 확정본 이력 ──
 const QS=['q1','q2','q3'],QN={q1:'1분기',q2:'2분기',q3:'3분기'},CST=['순조','주의','지연'],CFC=['초과','달성','미달'];
 const chkItems=d=>(d?.items||[]).filter(i=>i.sec!=='routine');
@@ -470,11 +474,11 @@ const chkItems=d=>(d?.items||[]).filter(i=>i.sec!=='routine');
 const effAgr=(d,v)=>d?.st==='done'?d:v?.list?.length?v.list[v.list.length-1]:null;
 // 그 분기에 걸친 마일스톤 (1분기 = 1 ~ 3월)
 function msInQ(ms,id,q){const to=QS.indexOf(q)*3+3;return(ms||[]).filter(x=>{const a=num(x.m),b=Math.max(num(x.m2)||a,a);return x.item===id&&a&&a<=to&&b>=to-2})}
-function chkBad(q,its,c){const e=[];its.forEach((it,i)=>{const n=`${i+1}. ${trim(it.name)||'이름 없음'}`,x=c.res?.[it.id]||{};
-  if(!CST.includes(x.st))e.push(`${n}: 상태를 골라 주세요.`);if(!trim(x.now))e.push(`${n}: 현재 실적을 적어 주세요.`);
-  if((x.st==='주의'||x.st==='지연')&&!trim(x.note))e.push(`${n}: ${x.st}이면 막힌 점 · 필요한 지원을 적어 주세요.`);
-  if(q==='q3'&&!CFC.includes(x.fc))e.push(`${n}: 연말 예상을 골라 주세요.`)});
- if(q==='q2'&&c.chg?.on&&!trim(c.chg.why))e.push('목표 변경 요청: 바꿀 KPI와 사유를 적어 주세요.');return e}
+function chkBad(q,its,c,at=[]){const e=[],no=(t,p)=>{e.push(t);at.push(p)};its.forEach((it,i)=>{const n=`${i+1}. ${trim(it.name)||'이름 없음'}`,x=c.res?.[it.id]||{},k=`res.${it.id}.`;
+  if(!CST.includes(x.st))no(`${n}: 상태를 골라 주세요.`,k+'st');if(!trim(x.now))no(`${n}: 현재 실적을 적어 주세요.`,k+'now');
+  if((x.st==='주의'||x.st==='지연')&&!trim(x.note))no(`${n}: ${x.st}이면 막힌 점 · 필요한 지원을 적어 주세요.`,k+'note');
+  if(q==='q3'&&!CFC.includes(x.fc))no(`${n}: 연말 예상을 골라 주세요.`,k+'fc')});
+ if(q==='q2'&&c.chg?.on&&!trim(c.chg.why))no('목표 변경 요청: 바꿀 KPI와 사유를 적어 주세요.','chg.why');return e}
 // 두 확정본 비교. 한쪽만 예전 글 형식 상시업무면 항목 대신 글 전체를 비교한다
 function verDiff(a,b){const F=[['name','이름'],['formula','산식'],['target','목표값'],['weight','가중치(%)']],A=a.items||[],B=b.items||[],rt=l=>l.some(i=>i.sec==='routine'),txt=rt(A)!==rt(B),on=i=>!(txt&&i.sec==='routine'),R=[];
  for(const x of A.filter(on)){const y=B.find(i=>i.id===x.id);if(!y){R.push({id:x.id,sec:x.sec,name:x.name,kind:'삭제',f:[]});continue}
@@ -639,14 +643,14 @@ function secEdit(aid,m,d,sec,label,lo,hi){const exs=sec==='kpi'?exRows(m):sec===
   if(ty==='w')return `<input type="text" inputmode="numeric" data-num ${a} value="${esc(it[f])}" placeholder="${lo}~${hi}">`;
   return ONE(a,it[f],ex[f]?'예: '+ex[f]:ph)};
  return `<div class="scroll"><table class="ftbl stack kt cr"><thead><tr><th class="c w-no">No</th>${cols.map(c=>`<th class="w-${c[0]}">${c[1]}</th>`).join('')}${mix?'<th class="r w-eff">전체 비중</th>':''}<th class="w-del"></th></tr></thead><tbody>${its.map(([it,gi],i)=>`<tr>${ckCell(aid,sec,it.id,i)}${cols.map(c=>`<td>${cell(it,gi,c,i)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}<td>${its.length>1?`<button class="btn ghost sm" data-act="delItem" data-ctx="${esc(aid)}" data-id="${gi}">삭제</button>`:''}</td></tr>`).join('')}</tbody></table></div>
- <div class="sumrow"><span class="mvw">${mvBtns(aid,sec)}<button class="btn ghost sm" data-act="addItem" data-ctx="${esc(aid)}" data-k="${sec}" ${its.length>=maxOf(sec)?'disabled':''}>${esc(label)} 추가 (${its.length}/${maxOf(sec)})</button></span><span>가중치 합계 <b class="${s===100?'':'warn'}">${s}%</b>${mix?` · 성과 안에서 ${mix.parts[sec]}% → 전체 평가의 ${Math.round(mix.W.perf*mix.parts[sec])/100}%`:''}</span></div>`}
+ <div class="sumrow"><span class="mvw">${mvBtns(aid,sec)}<button class="btn ghost sm" data-act="addItem" data-p="+${sec}" data-ctx="${esc(aid)}" data-k="${sec}" ${its.length>=maxOf(sec)?'disabled':''}>${esc(label)} 추가 (${its.length}/${maxOf(sec)})</button></span><span>가중치 합계 <b class="${s===100?'':'warn'}">${s}%</b>${mix?` · 성과 안에서 ${mix.parts[sec]}% → 전체 평가의 ${Math.round(mix.W.perf*mix.parts[sec])/100}%`:''}</span></div>`}
 function secRead(aid,m,d,sec){const mix=m.k==='div'||m.k==='team'?null:mixOf(m),cols=colsOf(m,sec),its=d.items.filter(i=>i.sec===sec);
  const val=(it,[f,,ty])=>ty==='link'?`${stratTag(taskOf(m,it))}${esc(linkName(m,it))}${m.k==='div'&&it.metric?`<br><span class="lab">${esc(cfg.metrics.find(x=>x.id===it.metric)?.name||'')}</span>`:''}`:ty==='w'?`${esc(it[f])}%`:esc(it[f]||'-');
  return its.length?`<div class="scroll"><table class="stack kt"><thead><tr><th class="w-no">No</th>${cols.map(c=>`<th class="w-${c[0]}">${c[1]}</th>`).join('')}${mix?'<th class="r w-eff">전체 비중</th>':''}</tr></thead><tbody>${its.map((it,i)=>`<tr><td>${i+1}</td>${cols.map(c=>`<td${c[2]==='w'?' class="r"':''}>${c[0]==='name'?`<b>${val(it,c)}</b>`:val(it,c)}</td>`).join('')}${mix?`<td class="r">${effW(mix,sec,it.weight)}%</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="note">작성된 항목이 없습니다.</p>'}
 const MONTHS=[...Array(12)].map((_,i)=>i+1);
 function msEdit(aid,m,d){const opts=d.items.filter(it=>it.sec!=='routine').map(it=>[it.id,itemLabel(m,d,it)]),exs=msEx(m),ex=i=>exs[i%exs.length]||{},mSel=(i,f,v,lab,lo=1)=>`<select data-ctx="${esc(aid)}" data-p="ms.${i}.${f}" aria-label="${lab}"><option value="">${lab}</option>${MONTHS.filter(n=>n>=lo).map(n=>`<option value="${n}" ${+v===n?'selected':''}>${n}월</option>`).join('')}</select>`;
  return `<div class="scroll"><table class="ftbl stack kt cr"><thead><tr><th class="c w-no">No</th><th class="w-item">대상 KPI · 항목</th><th class="w-mon">기간 (시작월 ~ 종료월)</th><th>계획 (무엇을 언제까지)</th><th>산출물 · 확인 방법</th><th class="w-del"></th></tr></thead><tbody>${d.ms.map((x,i)=>`<tr>${ckCell(aid,'ms',x.id,i)}<td><select data-ctx="${esc(aid)}" data-p="ms.${i}.item" aria-label="대상 항목"><option value="">선택</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${x.item===v?'selected':''}>${esc(l)}</option>`).join('')}</select></td><td><div style="display:flex;gap:6px;align-items:center">${mSel(i,'m',x.m,'시작월')}<span>~</span>${mSel(i,'m2',x.m2,'종료월',+x.m||1)}</div></td><td>${ONE(`data-ctx="${esc(aid)}" data-p="ms.${i}.plan" aria-label="계획"`,x.plan,'예: '+(ex(i).plan||'1분기 계약 3건 확보'))}</td><td>${ONE(`data-ctx="${esc(aid)}" data-p="ms.${i}.out" aria-label="산출물"`,x.out,'예: '+(ex(i).out||'파이프라인 목록'))}</td><td><button class="btn ghost sm" data-act="delMs" data-ctx="${esc(aid)}" data-id="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>
- <div class="sumrow"><span class="mvw">${mvBtns(aid,'ms')}<button class="btn ghost sm" data-act="addMs" data-ctx="${esc(aid)}" ${d.ms.length>=40?'disabled':''}>마일스톤 추가</button></span><span class="lab">분기 점검(4 · 7 · 10월)에 맞춰 넣으면 점검이 쉬워집니다</span></div>${timeline(m,d)}`}
+ <div class="sumrow"><span class="mvw">${mvBtns(aid,'ms')}<button class="btn ghost sm" data-act="addMs" data-p="+ms" data-ctx="${esc(aid)}" ${d.ms.length>=40?'disabled':''}>마일스톤 추가</button></span><span class="lab">분기 점검(4 · 7 · 10월)에 맞춰 넣으면 점검이 쉬워집니다</span></div>${timeline(m,d)}`}
 function msRead(m,d){return d.ms.length?`<div class="scroll"><table class="stack"><thead><tr><th>월</th><th>대상</th><th>계획</th><th>산출물 · 확인 방법</th></tr></thead><tbody>${d.ms.slice().sort((a,b)=>a.m-b.m).map(x=>{const it=d.items.find(i=>i.id===x.item);return `<tr><td class="w-no">${msMon(x)}</td><td>${it?esc(itemLabel(m,d,it)):'-'}</td><td>${esc(x.plan)}</td><td>${esc(x.out)}</td></tr>`}).join('')}</tbody></table></div>${timeline(m,d)}`:'<p class="note">마일스톤이 없습니다.</p>'}
 // 연간 일정: KPI마다 마일스톤 한 줄씩 (계획 + 시작~종료월 막대)
 function timeline(m,d){if(!d.items.length)return'';const q=n=>[4,7,10].includes(n)?'q':'';
@@ -678,7 +682,7 @@ function agrRead(aid){const m=meta(aid),d=fresh(aid);let n=0;const R=['Ⅰ','Ⅱ
 function agrEdit(aid){if(!agrGot(aid))return loading();const m=meta(aid),d=cur(aid);let n=0;const R=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ'],lead=lines[aid]?.chain||chainOf(aid);
  return agrHead(aid)+`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상위 목표 <small>${m.k==='div'?'전사 전략과제':m.k==='team'?'부문 KPI':'팀 KPI'}</small></h2>${parentHtml(m)}</section>`+
  secsOf(m).filter(s=>s[0]!=='routine').map(([sec,label,lo,hi],i)=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)} <small>최대 ${MAXN}개 · 가중치 ${lo} ~ ${hi}% · 합계 100%</small></h2>${i===0?(m.k==='div'?DIV_HINT:RULES_HINT)+exHtml(m):''}${secEdit(aid,m,d,sec,label,lo,hi)}</section>`).join('')+
- (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>KPI를 달성하기 위한 연간 목표 계획 · 항목마다 1개 이상</small></h2>${msEdit(aid,m,d)}</section>`)+
+ (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>KPI를 달성하기 위한 연간 목표 계획 · 항목마다 1개 이상 · 시작월 · 계획 · 산출물은 필수</small></h2>${msEdit(aid,m,d)}</section>`)+
  ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>KPI 외 일상 업무 · 최대 ${maxOf('routine')}개 · 가중치 합계 100%</small></h2>${secEdit(aid,m,d,...secsOf(m).find(s=>s[0]==='routine'))}</section>`:'')+
  `<div class="bar"><span class="st">${lead.length?`승인 단계: ${lead.map(who).map(esc).join(' → ')}`:'<span class="warn">승인 단계가 아직 설정되지 않았습니다 (경영관리팀 문의)</span>'}</span><button class="btn ghost" data-act="saveAgr" data-ctx="${esc(aid)}" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitAgr" data-ctx="${esc(aid)}" ${busy||!lead.length?'disabled':''}>제출하기</button></div>`}
 
@@ -782,7 +786,7 @@ function vEval(){const r=roster().find(x=>x.id===me);
  const s1=`<section class="sec"><h2><span class="rn">Ⅰ</span> 성과 <small>올해 무엇을, 얼마나 해냈나 · 가중치 ${pct(x.W.perf)}</small></h2>
  <div class="hint"><b>목표합의서의 KPI마다 결과를 숫자로</b> (기간 · 건수 · 금액 · 품질). "전 → 후" 또는 "목표 대비 실적"으로 쓰면 가장 잘 전달됩니다. 여럿이 함께 한 일은 내 기여도(%)를 적습니다.</div>${evEx(r.team,lead,'perf')}${agrNote}
  <div class="scroll"><table class="ftbl stack cr sv"><thead><tr><th class="w-no">No</th><th style="min-width:200px">KPI · 목표 (목표합의서)</th><th style="width:62%">결과 (수치 · 산출물)</th><th style="width:78px">기여도(%)</th></tr></thead><tbody>${kRows}${xRows}</tbody></table></div>
- ${!lock&&d.extra.length<3?`<button class="btn ghost sm" data-act="addExtra" style="margin-top:8px">+ 추가 성과 (${d.extra.length}/3)</button> <span class="note">목표합의서에 없던 주요 성과가 있으면 추가합니다.</span>`:''}
+ ${!lock&&d.extra.length<3?`<button class="btn ghost sm" data-act="addExtra" data-ctx="self" data-p="+extra" style="margin-top:8px">+ 추가 성과 (${d.extra.length}/3)</button> <span class="note">목표합의서에 없던 주요 성과가 있으면 추가합니다.</span>`:''}
  ${x.parts.routine&&rts.length?`<div class="fld"><div class="lab">상시업무 결과 <small>목표합의서의 상시업무마다 결과를 적습니다 · 성과의 ${x.parts.routine}%</small></div>
  <div class="scroll"><table class="ftbl stack cr sv"><thead><tr><th class="w-no">No</th><th style="min-width:200px">업무 내용 (목표합의서)</th><th class="r" style="width:70px">가중치</th><th class="r" style="width:78px">전체 비중</th><th style="width:62%">결과 (건수 · 기한 · 품질)</th></tr></thead><tbody>${rts.map((it,i)=>`<tr><td class="no">${i+1}</td><td><b>${esc(it.name)}</b></td><td class="r">${esc(it.weight||'-')}%</td><td class="r">${effW(x,'routine',it.weight)}%</td><td>${TA(`kres.${it.id}.result`,d.kres[it.id]?.result||'',lock,{ph:i===0?'예) 급여 · 4대보험 신고 12회 오류 0건':'',aria:`상시업무 ${i+1} 결과`})}</td></tr>`).join('')}</tbody></table></div></div>`:''}
  ${x.parts.routine&&(!rts.length||trim(mySelf?.routine))?`<div class="fld cr"><label for="s-rt">상시업무 결과 <small>성과의 ${x.parts.routine}% · 합의서: ${esc(trim(ad?.routine)||'-')}</small></label>${TA('routine',d.routine,lock,{id:'s-rt',ph:'예) 급여 · 4대보험 신고 12회 오류 0건, 입퇴사 처리 15건 기한 내 완료'})}</div>`:''}</section>`;
@@ -858,7 +862,7 @@ const saveEvDoc=(p,doc,t)=>master?secLog('평가 저장',[p],`${t} · ${doc.subm
 function saveEv(ctx,submit){const n=+ctx[1],id=ctx.slice(3),col=n===1?'first':'second',d=clone(cur(ctx));
  const prev=evDocs[col+'/'+id];if(!evOpen())return toast('연말 평가 시작일부터 저장 · 제출할 수 있습니다.');
  if(!prev?.submitted&&waitOf(n,id))return toast(`아직 ${n}차 평가를 작성할 수 없습니다. 앞 단계 제출과 시작일을 확인해 주세요.`);
- if(submit){const bad=evalBad(d);if(bad.length)return showBad(bad)}
+ if(submit&&showBad(ctx,evalBad))return;
  const doc={...d,submitted:submit||!!prev?.submitted,submittedAt:submit?Date.now():(prev?.submittedAt||0),at:Date.now()};
  const go=()=>run(async()=>{await saveEvDoc(col+'/'+id,doc,`${nm(id)} · ${n}차 평가`);if(doc.submitted)await db.doc('evst/'+id).set({[col]:true,at:Date.now()},{merge:true});delete drafts[ctx]},submit?`${nm(id)} 님의 ${n}차 평가를 제출했습니다.`:'임시저장했습니다.');
  submit?confirmBox(`${esc(nm(id))} 님의 ${n}차 평가를 제출할까요?`,`<p>${n===1?'제출하면 2차 평가자가 참고할 수 있습니다. ':''}마감일까지는 고쳐서 다시 제출할 수 있습니다. 피평가자는 점수 · 의견을 볼 수 없습니다.</p>`,'제출',go):go()}
@@ -880,7 +884,7 @@ function calForm(d){const c=cals[d],x=calNow(d),ctx='g:'+d,lock=c.st==='done'||(
  ${lock?`<p class="note">${c.st==='done'?'확정된 등급입니다. 고치려면 경영관리팀에서 확정을 취소해야 합니다.':'경영관리팀이 확인하고 있습니다. 고치려면 재조정을 요청받아야 합니다.'}</p>`:`<div class="bar"><span class="st">${drafts[ctx]?'저장하지 않은 변경 사항이 있습니다':c.st==='submitted'?'제출됨':''}</span><button class="btn ghost" data-act="saveCal" data-id="${esc(d)}" ${busy?'disabled':''}>${c.st==='submitted'?'저장':'임시저장'}</button>${c.st==='open'?`<button class="btn" data-act="submitCal" data-id="${esc(d)}" ${busy?'disabled':''}>${master?'대신 제출':'제출하기'}</button>`:''}</div>`}`}
 function vCal(){const L=myCals();if(!L.includes(calSel))calSel=calTurns()[0]||L[0];return(L.length>1?`<div class="sub" role="group" aria-label="부문">${L.map(d=>`<button data-act="calSel" data-id="${esc(d)}" aria-pressed="${d===calSel}">${esc(d)} · ${CALST[cals[d].st]}</button>`).join('')}</div><div></div>`:'')+calForm(calSel)}
 const calTxt=(d,x)=>`${d} · 조정 ${Object.keys(x.base).filter(id=>x.grades[id]!==x.base[id].g).map(id=>`${nm(id)} ${x.base[id].g}→${x.grades[id]}`).join(', ')||'없음'}`;
-function saveCal(d,submit){const c=cals[d];if(!c||c.st==='done'||(!master&&c.st!=='open'))return;const x=calNow(d);if(submit||c.st==='submitted'){const bad=calBad(x,nm);if(bad.length)return showBad(bad)}
+function saveCal(d,submit){const c=cals[d];if(!c||c.st==='done'||(!master&&c.st!=='open'))return;const x=calNow(d);if((submit||c.st==='submitted')&&showBad('g:'+d,(_,at)=>calBad(calNow(d),nm,at)))return;
  const t=Date.now(),p={grades:x.grades,why:Object.fromEntries(Object.entries(x.why).map(([id,w])=>[id,x.grades[id]===c.base[id].g?'':trim(w)])),st:submit?'submitted':c.st,by:me,at:t,...(submit?{submittedAt:t}:{})},ref=db.doc('cal/'+d);
  const go=()=>run(async()=>{await(master?secLog(submit?'등급 조정 대신 제출':'등급 조정 저장',['cal/'+d],calTxt(d,x),b=>b.update(ref,p)):ref.update(p));delete drafts['g:'+d]},submit?'등급을 제출했습니다.':'저장했습니다.');
  submit?confirmBox(`${esc(d)} 최종 등급을 제출할까요?`,`${distTbl(Object.values(x.grades),c.guide)}<p class="note">제출하면 경영관리팀이 확인하고 확정합니다. 재조정을 요청받기 전까지는 고칠 수 없습니다.</p>`,'제출',go):go()}
@@ -971,7 +975,7 @@ async function saveXlsx(){if(!admin||busy)return;if(!['agr','chk','chkst','agrve
   const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));l.download=f;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);toast(`${f} 파일을 받았습니다.`)}
  catch(e){console.error(e);toast('파일을 만들지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.')}busy=false;render()}
 function saveSelf(submit){if(!evOpen())return toast('연말 평가 시작일부터 저장 · 제출할 수 있습니다.');const aid='p_'+me,m=meta(aid),d=clone(cur('self')),its=myItems(),rts=mixOf(m).parts.routine?myRt():[],due=evd().selfDue,[r1]=raters(aid);
- if(submit){const bad=selfBad(d,its,rts.length?rts:!!mixOf(m).parts.routine);if(bad.length)return showBad(bad)}
+ if(submit&&showBad('self',(d,at)=>selfBad(d,its,rts.length?rts:!!mixOf(m).parts.routine,at)))return;
  const doc={...d,snap:[...its,...rts].map(it=>({id:it.id,sec:it.sec,name:it.name||'',target:it.target||'',weight:it.weight||''})),submitted:submit||!!mySelf?.submitted,submittedAt:submit?Date.now():(mySelf?.submittedAt||0),at:Date.now()};
  const go=()=>run(async()=>{await saveEvDoc('self/'+me,doc,'본인 자기평가');if(doc.submitted)await db.doc('evst/'+me).set({self:true,at:Date.now()},{merge:true});delete drafts.self},submit?'자기평가를 제출했습니다.':'임시저장했습니다.');
  submit?confirmBox('자기평가를 제출할까요?',`<p>제출하면 1차 평가자(${esc(r1?who(r1):'미정')})가 평가 기간에 봅니다. ${due&&today()<=due?`마감일 ${fmtD(due)}까지는 고쳐서 다시 제출할 수 있습니다.`:'제출한 뒤에는 고칠 수 없습니다. 고칠 일이 생기면 경영관리팀에 반려를 요청해 주세요.'}</p>`,'제출',go):go()}
@@ -1013,7 +1017,7 @@ function vCheck(){const as=myChks();if(!as.length)return empty('점검할 목표
 const chkSnap=c=>(Array.isArray(c?.snap)?c.snap:[]).filter(x=>x&&x.id);
 function chkIts(id){const a=cAid(id),c=chk[id];if(c?.sentAt&&chkSnap(c).length)return chkSnap(c);const on=secsOf(meta(a)).map(x=>x[0]);return chkItems(eff(a)).filter(i=>on.includes(i.sec))}
 function chkEdit(id,e,begun){const a=cAid(id),q=cQ(id),n=QS.indexOf(q),ctx='c:'+id,d=cur(ctx),c=chk[id],its=chkIts(id),P=p=>`data-ctx="${esc(ctx)}" data-p="${esc(p)}"`;
- const pickB=(it,f,list)=>`<div class="chips" role="group" aria-label="${f==='st'?'상태':'연말 예상'}">${list.map((o,i)=>`<button type="button" class="chip pk ${d.res[it.id]?.[f]===o?'on':''}" id="ck-${esc(it.id)}-${f}${i}" data-act="cset" data-ctx="${esc(ctx)}" data-id="${esc(it.id)}" data-k="${f}" data-val="${o}" aria-pressed="${d.res[it.id]?.[f]===o}">${o}</button>`).join('')}</div>`;
+ const pickB=(it,f,list)=>`<div class="chips" ${P(`res.${it.id}.${f}`)} role="group" aria-label="${f==='st'?'상태':'연말 예상'}">${list.map((o,i)=>`<button type="button" class="chip pk ${d.res[it.id]?.[f]===o?'on':''}" id="ck-${esc(it.id)}-${f}${i}" data-act="cset" data-ctx="${esc(ctx)}" data-id="${esc(it.id)}" data-k="${f}" data-val="${o}" aria-pressed="${d.res[it.id]?.[f]===o}">${o}</button>`).join('')}</div>`;
  return (c?.op&&c.st!=='ok'?`<div class="lock" style="margin-top:16px">보완 요청: ${esc(c.op)}</div>`:'')+its.map((it,i)=>{const x=d.res[it.id]||{},ms=msInQ(e.ms,it.id,q);
   return `<section class="sec"><h2><span class="rn">${i+1}</span> ${esc(it.name)} <small>목표 ${esc(it.target||'-')} · 가중치 ${esc(it.weight||'-')}%</small></h2>
   ${ms.length?`<p class="lab" style="margin:8px 0 0">이번 분기 마일스톤: ${ms.map(y=>`${msMon(y)} ${esc(y.plan)}`).join(' / ')}</p>`:''}${qRec(a,it.id,n)}
@@ -1035,7 +1039,7 @@ const isLate=c=>Object.values(c?.res||{}).some(x=>x?.st==='지연');
 function putChk(id,doc,act){const b=db.batch();b.set(db.doc('chk/'+id),doc);b.set(db.doc('chkst/'+id),{st:doc.st,at:doc.at});
  if(admin&&meta(cAid(id)).author!==me)secAdd(b,act||(doc.st==='ok'?'분기 점검 확인':'분기 점검 보완 요청'),['chk/'+id],`${meta(cAid(id)).title} · ${stg(cQ(id)).name}${doc.op?' · '+doc.op:''}`);return b}
 function saveChk(ctx,submit){const id=ctx.slice(2),a=cAid(id),q=cQ(id),e=eff(a),d=clone(cur(ctx)),now=Date.now();if(!e||!qBegun(q)||!chkIn(id)||!chkOpen(chk[id]))return;const its=chkIts(id);
- if(submit){const bad=chkBad(q,its,d);if(bad.length)return showBad(bad)}
+ if(submit&&showBad(ctx,(d,at)=>chkBad(q,its,d,at)))return;
  const prev=clone(chk[id])||{},doc={...prev,res:Object.fromEntries(its.map(it=>{const x=d.res[it.id]||{};return[it.id,{st:x.st||'',now:x.now||'',note:x.note||'',fc:x.fc||''}]})),snap:its.map(it=>({id:it.id,sec:it.sec,name:it.name||'',target:it.target||'',weight:it.weight||''})),routine:d.routine,chg:q==='q2'?d.chg:{on:false,why:''},st:submit?'submitted':'draft',sentAt:submit?now:(prev.sentAt||0),at:now};
  const go=()=>run(async()=>{await putChk(id,doc).commit();delete drafts[ctx]},submit?'점검을 제출했습니다.':'임시저장했습니다.');
  submit?confirmBox('점검을 제출할까요?',`<p>${esc(cWho(a))}이(가) 확인합니다. 보완 요청을 받기 전까지는 고칠 수 없습니다.</p>`,'제출',go):go()}
@@ -1231,7 +1235,7 @@ function render(){if(mustPw)return;
  const lk=[v,rTab,rFlt,crq].join(),l0=$('.team .mlist'),ly=l0&&lk===listKey?l0.scrollTop:null;listKey=lk;
  app.innerHTML=shut(v)?empty(`${MENU[menuOf[v]]} 메뉴를 잠시 닫았습니다`,'기준을 다시 정비하고 있습니다. 작성한 내용은 그대로 보관되어 있으며, 준비가 끝나면 다시 열립니다.'):v==='home'?vHome():v==='strategy'?coTabs(v)+vStrategy():v==='tree'?coTabs(v)+vTree():v==='mine'?perfTabs(v)+vMine():v==='check'?perfTabs(v)+vCheck():v==='eval'?perfTabs(v)+vEval():v==='review'?vReview():vAdmin(v);
  const l1=$('.team .mlist');if(l1){const c=l1.querySelector('[aria-current=true]');if(ly!=null)l1.scrollTop=ly;else if(c)l1.scrollTop=c.offsetTop-l1.offsetTop-l1.clientHeight/2}
- paged();
+ paged();markMiss();
  if(keepMsg&&$('#evMsg'))$('#evMsg').value=keepMsg;
  const el=fp?[...document.querySelectorAll('[data-p]')].find(x=>x.dataset.p===fp&&x.dataset.ctx===fc):fid?document.getElementById(fid):null;
  if(el&&el!==document.body){el.focus({preventScroll:true});try{if(s0!=null)el.setSelectionRange(s0,s1)}catch{}}
@@ -1241,8 +1245,16 @@ function render(){if(mustPw)return;
 // ───────── 저장 ─────────
 function stLine(){for(const s of document.querySelectorAll('.bar .st'))s.textContent='저장하지 않은 변경 사항이 있습니다'}
 function confirmBox(title,body,okLabel,fn){$('#mbody').innerHTML=`<h2 style="font-size:22px">${title}</h2><div>${body}</div><div class="bar" style="position:static;background:none"><button class="btn ghost" data-act="close">${fn?'취소':'닫기'}</button>${fn?`<button class="btn" data-act="ok">${okLabel}</button>`:''}</div>`;$('#modal').hidden=false;confirmBox.fn=fn;$('#mbody .bar .btn:last-child').focus()}
-function closeModal(){$('#modal').hidden=true;confirmBox.fn=null}
-const showBad=list=>confirmBox('아직 고칠 부분이 있습니다',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,'',null);
+function closeModal(){$('#modal').hidden=true;confirmBox.fn=null;if(!miss?.go)return;miss.go=false; // 안내를 닫으면 첫 붉은 칸으로 간다
+ const el=$('#app .miss');el?.scrollIntoView({block:'center'});(el?.matches('.chips')?el.querySelector('button'):el)?.focus({preventScroll:true})}
+// 제출하지 못한 화면의 빠진 칸: {ctx, fn}. 고칠 때마다 다시 검사해 채운 칸은 바로 지운다
+let miss=null;
+function showBad(ctx,fn){const l=fn(cur(ctx),[]);if(!l.length){if(miss?.ctx===ctx)miss=null;markMiss();return false}
+ miss={ctx,fn,go:true};markMiss();
+ confirmBox('입력해야 할 내용이 남아 있습니다',`${$('#app .miss')?'<p>붉은 박스로 표시한 칸을 확인해 주세요.</p>':''}<ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,'',null);return true}
+function markMiss(){const els=miss?[...document.querySelectorAll('#app [data-p]')].filter(x=>x.dataset.ctx===miss.ctx):[],at=[];if(els.length)miss.fn(cur(miss.ctx),at);
+ for(const x of document.querySelectorAll('#app .miss'))if(!els.includes(x)||!at.includes(x.dataset.p)){x.classList.remove('miss');x.removeAttribute('aria-invalid')}
+ for(const x of els)if(at.includes(x.dataset.p)){x.classList.add('miss');x.setAttribute('aria-invalid','true')}}
 // ───────── 보안 기록 ─────────
 // seclog/{자동 id} = {at, by, act, refs:[바꾼 문서 경로], detail, old?}: 추가만 되고 고치거나 지울 수 없다 (firestore.rules)
 // 관리자 작업은 기록과 같은 묶음으로 저장해야 규칙이 받아 준다. secptr/{내 uid}는 규칙이 방금 쓴 기록을 찾는 표시
@@ -1274,7 +1286,7 @@ async function run(fn,msg){busy=true;render();try{await pend(fn());toast(msg)}ca
 const actTxt=a=>({'컨펌 요청':'제출','컨펌':'승인'}[a]||a);
 const logAdd=(d,act,msg='')=>[...(d?.log||[]),{at:Date.now(),by:me,act,msg}];
 function saveAgr(aid,submit){const m=meta(aid),d=clone(cur(aid));
- if(submit){const bad=agrBad(m,d);if(bad.length)return showBad(bad)}
+ if(submit&&showBad(aid,(d,at)=>agrBad(m,d,at)))return;
  const doc={kind:m.k,items:d.items,ms:d.ms,routine:rtText(d),st:submit?'review':'draft',step:0,msg:d.msg||'',log:submit?logAdd(agr[aid],'컨펌 요청'):(agr[aid]?.log||[]),at:Date.now()};
  const go=()=>run(async()=>{await db.doc('agr/'+aid).set(doc);delete drafts[aid]},submit?'제출했습니다.':'임시저장했습니다.');
  submit?confirmBox('목표합의서를 제출할까요?',`<p>${(lines[aid]?.chain||[]).map(who).map(esc).join(' → ')} 순서로 승인합니다. 수정 요청을 받기 전까지는 고칠 수 없습니다.</p>`,'제출하기',go):go()}
@@ -1403,7 +1415,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.hasAttribute('data-one')&&/[\r\n]/.test(t.value))t.value=t.value.replace(/\s*[\r\n]+\s*/g,' ');
  if(t.hasAttribute('data-num')){let v=t.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,3);if(+v>100)v='100';if(v!==t.value)t.value=v}
  if(t.dataset.date!=null){const n=t.value.replace(/\D/g,'');if(/^\d{6}$/.test(n)&&t.value===n&&normDate(n))t.value=normDate(n)}
- if((t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);stLine();if(t.dataset.p.endsWith('.weight')||t.dataset.p.startsWith('scores.'))render()}
+ if((t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);stLine();if(t.dataset.p.endsWith('.weight')||t.dataset.p.startsWith('scores.'))render();else markMiss()}
  else if(t.dataset.c)setPath(cfgD,t.dataset.c,t.value);
  else if(t.dataset.af&&t.type!=='checkbox')af[t.dataset.af]=t.value;
  else if(t.dataset.b){const[i,k]=t.dataset.b.split('.');bulk[+i][k]=t.value}

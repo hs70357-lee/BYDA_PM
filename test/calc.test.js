@@ -22,7 +22,7 @@ assert.strictEqual(effW(mixOf({type:'팀원',team:'영업팀'}),'routine',40),4.
 assert.strictEqual(effW(mixOf({type:'팀장',team:'재무팀'}),'routine',50),14);    // 70 × 40% × 50%
 
 const it=(id,w,o={})=>({id,sec:'kpi',link:'L',name:'n'+id,formula:'f',target:'t',weight:String(w),...o});
-const ms=ids=>ids.map(id=>({item:id,m:'3',plan:'p'}));
+const ms=ids=>ids.map(id=>({item:id,m:'3',plan:'p',out:'o'}));
 const team={k:'team',lab:false},mem={k:'member',lab:false,type:'팀원',team:'영업팀'};
 // 정상: 30+30+40
 assert.deepStrictEqual(agrBad(team,{items:[it('a',30),it('b',30),it('c',40)],ms:ms(['a','b','c'])}),[]);
@@ -150,3 +150,16 @@ assert.strictEqual(rateWait(2,{self:true},{},T),'first');
 assert.strictEqual(rateWait(2,{first:true},{},T),'');
 assert.strictEqual(rateWait(2,{first:true},{secondFrom:'2028-01-11'},T),'date');
 console.log('rateWait ok');
+
+// 붉은 박스: 안내 문장마다 고칠 칸의 경로를 함께 준다
+{const P=(d,m=team)=>{const at=[];agrBad(m,d,at);return at},I=(...w)=>w.map((x,i)=>it('abc'[i],x)),M=ms(['a','b','c']);
+ assert.deepStrictEqual(P({items:I(30,30,40),ms:M}),[]);
+ assert.deepStrictEqual(P({items:I(30,5,40),ms:M}),['items.1.weight']);            // 범위를 벗어난 칸만
+ assert.deepStrictEqual(P({items:I(30,30,30),ms:M}),[0,1,2].map(i=>`items.${i}.weight`)); // 합계만 틀리면 모든 가중치
+ assert.deepStrictEqual(P({items:I(30,30,40),ms:M.map((x,i)=>i===2?{...x,out:' '}:x)}),['ms.2.out']);
+ assert.deepStrictEqual(P({items:I(30,30,40),ms:M.slice(1)}),['+ms']);
+ const rtI=[rt('r',100),...I(30,30,40)];rtI[1].name='';assert.deepStrictEqual(P({items:rtI,ms:M},mem),['items.1.name']); // 다른 묶음과 섞여도 저장 순서 번호
+ const a1=[];chkBad('q3',[{id:'a',name:'n'}],{res:{a:{st:'지연',now:'1'}}},a1);assert.deepStrictEqual(a1,['res.a.note','res.a.fc']);
+ const a2=[];evalBad({scores:{perf:'95',comp:'',att:'70'},why:{}},a2);assert.deepStrictEqual(a2,['why.perf','scores.comp']);
+ const a3=[],d=S();d.att=[{trait:'',text:''},{trait:'',text:'x'}];d.regret='';selfBad(d,IT,true,a3);assert.deepStrictEqual([...new Set(a3)],['att.1.trait','regret'])}
+console.log('miss ok');
