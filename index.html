@@ -570,7 +570,7 @@ function meta(aid){const k=aid[0],rest=aid.slice(2);
  const r=roster().find(x=>x.id===rest)||{},lead=isLeadT(r.type);
  return{aid,k:lead?'leader':'member',kind:lead?'리더':'개인',title:`${nm(rest)} ${lead?'리더':'개인'} 목표합의서`,author:rest,dept:r.dept||'',team:r.team||'',type:r.type||'팀원',lab:isLab(r.team)&&!r.prod?.length,prod:r.prod||[]}} // 제품 담당은 팀과 상관없이 KPI 80 : 제품 10 : 상시 10
 const allAids=()=>[...DIVS.map(d=>'d_'+d),...TEAMS.map(t=>'t_'+t),...roster().map(r=>'p_'+r.id)];
-// 컨펌 라인: 설정은 Top-down, 컨펌은 역순 (개인 → 팀장 → 경영관리팀 검토 → 담당임원 → 대표이사). 작성자 본인 · 중복은 뺀다
+// 승인 단계: 설정은 Top-down, 컨펌은 역순 (개인 → 팀장 → 경영관리팀 검토 → 담당임원 → 대표이사). 작성자 본인 · 중복은 뺀다
 function chainOf(aid){const m=meta(aid),ex=cfg.div[m.dept]||null,ceo=cfg.ceo||null;let c;
  if(m.k==='div')c=['HR',ceo];else if(m.k==='team')c=['HR',ex,ceo];
  else c=cfg.lead[m.team]===m.author?['HR',ex,ceo]:[cfg.lead[m.team]===ceo?null:cfg.lead[m.team],'HR',ex,ceo]; // 팀장이 대표이사면 맨 끝에서 한 번만 컨펌 // 팀장 본인: 경영관리팀 → 담당임원 → 대표이사
@@ -670,13 +670,13 @@ function agrRead(aid){const m=meta(aid),d=fresh(aid);let n=0;const R=['Ⅰ','Ⅱ
  return agrHead(aid,1)+secsOf(m).filter(s=>s[0]!=='routine').map(([sec,label])=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)}</h2>${secRead(aid,m,d,sec)}</section>`).join('')+
  (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>연간 목표 계획</small></h2>${msRead(m,d)}</section>`)+
  ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>성과의 ${mixOf(m).parts.routine}%</small></h2>${agr[aid]?.items?.some(i=>i.sec==='routine')?secRead(aid,m,d,'routine'):`<p style="white-space:pre-wrap">${esc(d.routine)||'-'}</p>`}</section>`:'')+
- verHtml(aid)+(d.log.length?`<section class="sec"><h2>진행 이력</h2><table class="mini"><tbody>${d.log.map(l=>`<tr><td>${new Date(l.at).toLocaleString('ko')}</td><td>${esc(nm(l.by))}</td><td>${esc(l.act)}</td><td>${esc(l.msg||'')}</td></tr>`).join('')}</tbody></table></section>`:'')}
+ verHtml(aid)+(d.log.length?`<section class="sec"><h2>진행 이력</h2><table class="mini"><tbody>${d.log.map(l=>`<tr><td>${new Date(l.at).toLocaleString('ko')}</td><td>${esc(nm(l.by))}</td><td>${esc(actTxt(l.act))}</td><td>${esc(l.msg||'')}</td></tr>`).join('')}</tbody></table></section>`:'')}
 function agrEdit(aid){if(!agrGot(aid))return loading();const m=meta(aid),d=cur(aid);let n=0;const R=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ'],lead=lines[aid]?.chain||chainOf(aid);
  return agrHead(aid)+`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상위 목표 <small>${m.k==='div'?'전사 전략과제':m.k==='team'?'부문 KPI':'팀 KPI'}</small></h2>${parentHtml(m)}</section>`+
  secsOf(m).filter(s=>s[0]!=='routine').map(([sec,label,lo,hi],i)=>`<section class="sec"><h2><span class="rn">${R[n++]}</span> ${esc(label)} <small>최대 ${MAXN}개 · 가중치 ${lo} ~ ${hi}% · 합계 100%</small></h2>${i===0?(m.k==='div'?DIV_HINT:RULES_HINT)+exHtml(m):''}${secEdit(aid,m,d,sec,label,lo,hi)}</section>`).join('')+
  (m.k==='div'?'':`<section class="sec"><h2><span class="rn">${R[n++]}</span> 마일스톤 <small>KPI를 달성하기 위한 연간 목표 계획 · 항목마다 1개 이상</small></h2>${msEdit(aid,m,d)}</section>`)+
  ((m.k==='member'||m.k==='leader')?`<section class="sec"><h2><span class="rn">${R[n++]}</span> 상시업무 <small>KPI 외 일상 업무 · 최대 ${maxOf('routine')}개 · 가중치 합계 100%</small></h2>${secEdit(aid,m,d,...secsOf(m).find(s=>s[0]==='routine'))}</section>`:'')+
- `<div class="bar"><span class="st">${lead.length?`컨펌 라인: ${lead.map(who).map(esc).join(' → ')}`:'<span class="warn">컨펌 라인이 아직 설정되지 않았습니다 (경영관리팀 문의)</span>'}</span><button class="btn ghost" data-act="saveAgr" data-ctx="${esc(aid)}" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitAgr" data-ctx="${esc(aid)}" ${busy||!lead.length?'disabled':''}>컨펌 요청</button></div>`}
+ `<div class="bar"><span class="st">${lead.length?`승인 단계: ${lead.map(who).map(esc).join(' → ')}`:'<span class="warn">승인 단계가 아직 설정되지 않았습니다 (경영관리팀 문의)</span>'}</span><button class="btn ghost" data-act="saveAgr" data-ctx="${esc(aid)}" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitAgr" data-ctx="${esc(aid)}" ${busy||!lead.length?'disabled':''}>제출하기</button></div>`}
 
 // ───────── 화면 ─────────
 const MISSION=[['정밀한 기술로 더 안전한 내일을 만들다','혁신적인 레이더 기술 개발'],['스마트 도시의 중심이 되다','센싱 기반 스마트 라이프 인프라 구축'],['기술이 인류의 안전으로 이어지는 새로운 시대를 열다','시장 선도 및 글로벌 확장']];
@@ -694,7 +694,7 @@ function vHome(){const t=today(),now=cfg.stages.find(s=>s.from&&t>=s.from&&t<=(s
  const mine=shut('mine')?[]:allAids().filter(a=>meta(a).author===me),E=evd(),D=d=>d?' · '+dDay(d):'',selfOn=evOpen()&&!shut('eval')&&roster().some(r=>r.id===me&&!isExec(r.type)),q=qNow(),qOn=qBegun(q);
  const chks=shut('mine')?[]:QS.filter(qBegun).flatMap(q=>myChks().filter(a=>chkDue(q,a)&&(!chkst[q+'_'+a]||['draft','returned'].includes(chkst[q+'_'+a].st))).map(a=>[q,a]));
  // 내가 쓸 것
- const write=[...mine.filter(a=>isOpen(agr[a])&&writable(meta(a))).map(a=>go('mine',a,meta(a).title,agr[a]?.st==='rejected'?`수정 요청: ${agr[a].msg||'내용 확인 후 다시 컨펌 요청'}`:'작성해서 컨펌을 요청해 주세요',tag('작성')+stChip(a))),
+ const write=[...mine.filter(a=>isOpen(agr[a])&&writable(meta(a))).map(a=>go('mine',a,meta(a).title,agr[a]?.st==='rejected'?`수정 요청: ${agr[a].msg||'내용 확인 후 다시 제출'}`:'작성해서 제출해 주세요',tag('작성')+stChip(a))),
   ...chks.map(([q,a])=>go('check',q+'_'+a,`${stg(q).name} · ${meta(a).kind}`,chkst[q+'_'+a]?.st==='returned'?'보완 요청을 확인하고 다시 제출해 주세요':'KPI별 진척을 적어 제출해 주세요',tag('작성')+cChip(q+'_'+a)+`<span class="chip ${today()>qEnd(q)?'no':'on'}">${today()>qEnd(q)?'마감 지남':'마감 '+dDay(qEnd(q))}</span>`)),
   ...(selfOn&&!mySelf?.submitted?[go('eval','self','내 자기평가','성과 · 역량 · 태도를 적어 제출해 주세요',tag('작성')+`<span class="chip on">미제출${D(E.selfDue)}</span>`)]:[])];
  // 남의 것을 검토할 것
@@ -712,7 +712,7 @@ function vMine(){const mine=allAids().filter(a=>meta(a).author===me);
  if(!mine.includes(mineSel))mineSel=mine[0];const aid=mineSel,m=meta(aid),d=agr[aid];
  const tabs=mine.length>1?`<div class="sub">${mine.map(a=>`<button data-act="mineSel" data-id="${esc(a)}" aria-pressed="${a===aid}">${esc(meta(a).kind)} · ${esc(meta(a).dept&&meta(a).k==='div'?meta(a).dept:meta(a).team||'')} ${stTxt(a)==='확정'?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':''}</button>`).join('')}</div>`:'';
  const s=stg(m.k==='div'||m.k==='team'?'s2':'s3'),fin=stg('s4');
- const note=`<div class="hint">작성 기간 <b>${rng(s)}</b> · 최종 확정 <b>${fin.plan||fmtD(fin.to)}</b>까지. 컨펌이 끝나면 확정되고, 수정 요청을 받으면 고쳐서 다시 컨펌을 요청합니다.</div>`;
+ const note=`<div class="hint">작성 기간 <b>${rng(s)}</b> · 최종 확정 <b>${fin.plan||fmtD(fin.to)}</b>까지. 컨펌이 끝나면 확정되고, 수정 요청을 받으면 고쳐서 다시 제출합니다.</div>`;
  if(!isOpen(d))return tabs+agrRead(aid);
  if(!writable(m))return tabs+`<div class="panel empty"><h2>아직 작성 기간이 아닙니다</h2><p>${esc(m.title)}는 ${rng(s)}에 작성합니다.</p></div>`;
  return tabs+note+agrEdit(aid)}
@@ -740,7 +740,7 @@ function normS(x){x=clone(x)||{};return{kres:x.kres||{},routine:x.routine||'',ex
 const evStage=()=>cfg.stages.find(x=>x.k==='ev')||{},evd=()=>cfg.evd||{};
 const evOpen=()=>!!evStage().from&&today()>=evStage().from;
 const evYear=()=>+(stg('q1')?.from||'2027').slice(0,4); // 1분기 점검이 있는 해. KPI 수립은 전해 12월에 시작할 수 있어 기준으로 쓰지 않는다
-// 평가자: 개인 목표합의서 컨펌 라인에서 경영관리팀(HR)을 뺀 첫 번째 = 1차, 두 번째 = 2차
+// 평가자: 개인 목표합의서 승인 단계에서 경영관리팀(HR)을 뺀 첫 번째 = 1차, 두 번째 = 2차
 const raters=aid=>(lines[aid]?.chain||chainOf(aid)).filter(x=>x!=='HR');
 const myItems=()=>{const a='p_'+me,d=eff(a)||agr[a];return d?secsOf(meta(a)).filter(s=>s[0]!=='routine').flatMap(([sec,label])=>(d.items||[]).filter(i=>i.sec===sec).map(i=>({...i,label}))):[]};
 // 내 목표합의서의 상시업무 항목 (결과는 KPI처럼 kres[항목 id].result에 저장)
@@ -766,7 +766,7 @@ function evEx(team,lead,part){const e=EX_EVAL[team]||{},L=EX_EVAL['리더']||{},
 function vEval(){const r=roster().find(x=>x.id===me);
  const pre=!evOpen()&&!master,ev=evStage();
  if(!r||isExec(r.type)||pre)return `<div class="panel"><div class="tblhead"><h2>연말 평가</h2></div><p>${!r?'평가 대상자로 등록되어 있지 않습니다. 경영관리팀에 문의해 주세요.':isExec(r.type)?'임원 · 대표이사는 평가자로 참여합니다. 1차 · 2차 평가 화면은 다음 단계에서 열립니다.':`자기평가는 <b>${ev.from?fmtD(ev.from):'연말 평가 시작일'}</b>부터 이 화면에서 작성합니다. 성과 칸에는 내 목표합의서의 KPI가 미리 들어갑니다.`}</p>
- <p class="note">가중치: 팀원 성과 60 · 역량 20 · 태도 20 / 리더(팀장 · PM) 70 · 20 · 10. 평가자는 목표합의서 컨펌 라인에서 자동으로 정해집니다.</p>${evGuide(false)}</div>`;
+ <p class="note">가중치: 팀원 성과 60 · 역량 20 · 태도 20 / 리더(팀장 · PM) 70 · 20 · 10. 평가자는 목표합의서 승인 단계에서 자동으로 정해집니다.</p>${evGuide(false)}</div>`;
  if(!ready('self/'+me)||!agrGot('p_'+me))return loading();
  const aid='p_'+me,m=meta(aid),x=mixOf(m),lead=isLeadT(r.type),its=myItems(),rts=myRt(),ad=eff(aid)||agr[aid],d=cur('self'),sub=!!mySelf?.submitted,due=evd().selfDue,lock=sub&&!(due&&today()<=due),[r1,r2]=raters(aid),Y=evYear();
  const head=`<div class="panel"><button class="btn ghost sm noprint" data-act="print" style="float:right">인쇄 · PDF 저장</button><div class="lab">${esc(cfg.title)} · 연말 평가 · 자기평가서 · ${Y}.1.1 ~ ${Y}.12.31 실적 기준</div><h2 class="nm">${esc(nm(me))}</h2>
@@ -801,7 +801,7 @@ function vEval(){const r=roster().find(x=>x.id===me);
  const bar=lock?'':`<div class="bar"><span class="st">${drafts.self?'저장하지 않은 변경 사항이 있습니다':sub?'제출됨':mySelf?'임시저장됨':'아직 저장하지 않았습니다'}</span>${sub?'':`<button class="btn ghost" data-act="saveSelf" ${busy?'disabled':''}>임시저장</button>`}<button class="btn" data-act="submitSelf" ${busy?'disabled':''}>${sub?'수정 제출':'제출하기'}</button></div>`;
  return `${sub?`<div class="lock" style="margin-bottom:12px">${new Date(mySelf.submittedAt).toLocaleDateString('ko-KR')}에 제출했습니다. ${lock?'수정이 필요하면 경영관리팀에 반려를 요청해 주세요.':`마감일 ${fmtD(due)}까지 고쳐서 다시 제출할 수 있습니다.`}</div>`:''}${head}${s1}${s2}${s3}${s4}${s5}${s6}${bar}`}
 // ───────── 1차 · 2차 평가 ─────────
-// 내 평가 대상: 개인 합의서 컨펌 라인(HR 제외)의 첫 번째면 1차, 두 번째면 2차
+// 내 평가 대상: 개인 합의서 승인 단계(HR 제외)의 첫 번째면 1차, 두 번째면 2차
 const rateTargets=()=>me?roster().filter(r=>!isExec(r.type)&&r.id!==me).map(r=>{const rs=raters('p_'+r.id);return{...r,is1:rs[0]===me,is2:rs[1]===me}}).filter(r=>r.is1||r.is2):[];
 const begun=k=>!evd()[k]||today()>=evd()[k];
 const canRate=()=>master||evOpen();
@@ -940,7 +940,7 @@ function xlSheets(){const gone=goneRows(),real=cfg,off=new Set(gone.map(r=>r.id)
    if(d){for(const sec of['kpi','prod','proj','routine'])(d.items||[]).filter(i=>i.sec===sec).forEach((it,i)=>{const w=mix&&mix.parts[sec]!=null?effW(mix,sec,it.weight):'';
      goal.push([...b,stTxt(a),SECN[sec],i+1,TASK[taskOf(m,it)]?.s.name||'',linkName(m,it),it.name,it.formula,it.data,it.target,it.level,it.role||it.prod||'',xNum(it.weight),w])});
     for(const x of d.ms||[])if(trim(x.plan)||x.m){const it=(d.items||[]).find(i=>i.id===x.item);ms.push([...b,it?itemLabel(m,d,it):'',xNum(x.m),xNum(x.m2||x.m),x.plan])}
-    for(const l of d.log||[])his.push([...b,xTime(l.at),nm(l.by),l.act,l.msg])}
+    for(const l of d.log||[])his.push([...b,xTime(l.at),nm(l.by),actTxt(l.act),l.msg])}
    const V=agrver[a]?.list||[];V.forEach((v,i)=>{const R=verDiff(v,V[i+1]||d||v);for(const x of R.length?R:[{sec:'',name:'(바뀐 내용 없음)',kind:'',f:[]}])for(const[l,p,n]of x.f.length?x.f:[['','','']])ver.push([...b,xDay(v.savedAt),v.why,SECN[x.sec]||'',x.name,x.kind,l,p,n])});
    for(const q of QS){const id=q+'_'+a,c=chk[id];if(!c)continue;const tail=[c.routine,c.chg?.on?c.chg.why:'',c.chgRes?(c.chgRes.ok?'허용':'허용 안 함')+(c.chgRes.why?' · '+c.chgRes.why:''):'',c.opBy?nm(c.opBy)+(c.opProxy?' (대리 처리)':''):'',c.op,xDay(c.sentAt)];
     const S=chkSnap(c);for(const it of S.length?S:[{}]){const x=c.res?.[it.id]||{};ck.push([QN[q],...b,cst(id),it.name||'',it.target,xNum(it.weight),x.st,x.now,x.note,x.fc,...tail])}}}
@@ -1015,7 +1015,7 @@ function chkEdit(id,e,begun){const a=cAid(id),q=cQ(id),n=QS.indexOf(q),ctx='c:'+
   <div class="fld"><label for="cb-${esc(it.id)}">막힌 점 · 필요한 지원 <small>주의 · 지연이면 필수</small></label><textarea class="sm" id="cb-${esc(it.id)}" ${P(`res.${it.id}.note`)}>${esc(x.note)}</textarea></div>
   ${q==='q3'?`<div class="fld"><div class="lab">연말 예상</div>${pickB(it,'fc',CFC)}</div>`:''}</div></section>`}).join('')+
  (a[0]==='p'?`<section class="sec"><h2>상시업무 특이사항 <small>선택</small></h2><textarea class="sm" ${P('routine')} aria-label="상시업무 특이사항">${esc(d.routine)}</textarea></section>`:'')+
- (q==='q2'?`<section class="sec"><h2>목표 변경 요청 <small>필요할 때만</small></h2><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="chgOn" data-chg="${esc(ctx)}" ${d.chg.on?'checked':''}> 목표를 바꾸고 싶습니다</label>${d.chg.on?`<div class="fld"><label for="chgWhy">바꿀 KPI와 사유</label><textarea id="chgWhy" ${P('chg.why')} placeholder="예: KPI 1 수주액, 상반기 입찰 1건이 내년으로 미뤄져 목표를 10억 원에서 8억 원으로 조정">${esc(d.chg.why)}</textarea></div>`:''}<p class="note">1차 평가자가 확인하고 경영관리팀이 허용하면 합의서가 다시 열립니다. 고친 뒤 컨펌 라인을 처음부터 거쳐 확정합니다. 설계 오류로 바뀐 목표는 불리하게 적용하지 않습니다.</p></section>`:'')+
+ (q==='q2'?`<section class="sec"><h2>목표 변경 요청 <small>필요할 때만</small></h2><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="chgOn" data-chg="${esc(ctx)}" ${d.chg.on?'checked':''}> 목표를 바꾸고 싶습니다</label>${d.chg.on?`<div class="fld"><label for="chgWhy">바꿀 KPI와 사유</label><textarea id="chgWhy" ${P('chg.why')} placeholder="예: KPI 1 수주액, 상반기 입찰 1건이 내년으로 미뤄져 목표를 10억 원에서 8억 원으로 조정">${esc(d.chg.why)}</textarea></div>`:''}<p class="note">1차 평가자가 확인하고 경영관리팀이 허용하면 합의서가 다시 열립니다. 고친 뒤 승인 단계를 처음부터 거쳐 확정합니다. 설계 오류로 바뀐 목표는 불리하게 적용하지 않습니다.</p></section>`:'')+
  `<div class="bar"><span class="st">${drafts[ctx]?'저장하지 않은 변경 사항이 있습니다':c?'임시저장됨':'아직 저장하지 않았습니다'}</span><button class="btn ghost" data-act="saveChk" data-ctx="${esc(ctx)}" ${busy||!begun?'disabled':''}>임시저장</button><button class="btn" data-act="submitChk" data-ctx="${esc(ctx)}" ${busy||!begun?'disabled':''}>점검 제출</button></div>`}
 function chkRead(id){const c=chk[id],a=cAid(id),q=cQ(id),n=QS.indexOf(q);if(!c)return '<div class="panel" style="margin-top:16px"><p class="note" style="margin:0">점검 내용을 불러오는 중입니다…</p></div>';
  const snap=chkSnap(c),r=c.chgRes;
@@ -1083,7 +1083,7 @@ function vReview(){const mine=allAids().filter(inMyChain).filter(a=>agr[a]?.st&&
  const btn=a=>`<button data-act="pick" data-id="${esc(a)}" data-q="${esc(qs(a))}" aria-current="${a===aid}" ${!rqq||qs(a).includes(rqq)?'':'hidden'}><b>${esc(meta(a).title)}</b><small>${esc(meta(a).dept)} ${esc(meta(a).team)}</small><div class="chips">${stChip(a)}${myTurn(a)?'<span class="chip on">내 차례</span>':''}</div></button>`;
  const box=myTurn(aid)?`<div class="decide"><b>${hr?'경영관리팀 검토':last?'최종 컨펌':'컨펌'}</b><p class="note" style="margin:4px 0 8px">수정 요청 기준: 연결 불명확 · 산식 불명확 · 측정 불가 · 데이터 없음 · 통제 불가</p><label for="evMsg" class="lab">수정 요청 사항 (수정을 요청할 때만)</label><textarea id="evMsg" class="sm"></textarea><div class="bar"><button class="btn ghost warn-t" data-act="decide" data-ok="">수정 요청</button><button class="btn" data-act="decide" data-ok="1">${hr?'검토 완료':last?'최종 확정':'컨펌'}</button></div></div>`:'';
  return tabs+flt+`<div class="team"><div><p class="lab">내 차례 ${wait.length}건 · 표시 ${all.length}건</p><input id="rq" type="search" value="${esc(rq)}" placeholder="이름 · 부서 · 팀 검색" aria-label="목표합의서 검색" autocomplete="off" style="margin-bottom:8px"><div class="mlist" id="rlist">${[...wait,...all.filter(a=>!wait.includes(a))].map(btn).join('')}</div></div><div>${agrRead(aid)}${box}</div></div>`}
-function vAdmin(v){const tabs={admin:[['prog','목표합의'],['chk','분기 점검'],...(master?[['ev','연말 평가']]:[])],staff:[['acct','계정'],['org','컨펌 라인 · 대상자']],conf:[['cfg','일정 · 설정'],['sec','보안 기록']]}[v];if(!tabs.some(t=>t[0]===aTab))aTab=tabs[0][0];
+function vAdmin(v){const tabs={admin:[['prog','목표합의'],['chk','분기 점검'],...(master?[['ev','연말 평가']]:[])],staff:[['acct','계정'],['org','승인 단계 · 대상자']],conf:[['cfg','일정 · 설정'],['sec','보안 기록']]}[v];if(!tabs.some(t=>t[0]===aTab))aTab=tabs[0][0];
  return `<div class="sub" role="group" aria-label="관리자 메뉴">${tabs.map(([k,l])=>`<button data-act="atab" data-k="${k}" aria-pressed="${aTab===k}">${l}</button>`).join('')}</div>`+(v==='admin'?`<button class="btn ghost sm noprint xl" data-act="xlsx" ${busy?'disabled':''} title="목표합의 · 분기 점검${master?' · 연말 평가':''} 결과 전체를 파일 하나로 받습니다">엑셀 파일 받기</button>`:'')+(aTab==='prog'?aProg():aTab==='chk'?aChk():aTab==='ev'?aEval():aTab==='acct'?aAcct():aTab==='org'?aOrg():aTab==='sec'?aSec():aCfg())}
 // 부서별 진행률과 평균 처리 일수(컨펌 요청 → 최종 확정)
 // 긴 명단: table[data-pg]를 한 번에 10명씩 보여 준다. 줄은 모두 그려 두고 가리기만 해서 검색 · 인쇄 · 복사는 전체가 대상이다
@@ -1099,7 +1099,7 @@ function paged(){for(const t of document.querySelectorAll('table[data-pg]')){con
 function deptStats(){const rows=DIVS.map(dv=>{const ids=allAids().filter(a=>meta(a).dept===dv),n=ids.length,c=k=>ids.filter(a=>(agr[a]?.st||'draft')===k).length,ok=c('done');
   const ds=ids.filter(a=>agr[a]?.st==='done'&&agr[a].decidedAt&&agr[a].log?.at(-1)?.act!=='변경 취소').map(a=>{const r=stepTimes(agr[a]).req;return r?(agr[a].decidedAt-r)/864e5:null}).filter(x=>x!=null);
   return `<tr><td style="white-space:nowrap"><b>${esc(dv)}</b></td><td class="r">${n}</td><td class="r">${c('draft')}</td><td class="r">${c('review')}</td><td class="r">${c('rejected')}</td><td class="r">${ok}</td><td style="min-width:90px"><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div><small>${n?Math.round(ok/n*100):0}%</small></td><td class="r">${ds.length?(ds.reduce((x,y)=>x+y,0)/ds.length).toFixed(1)+'일':'-'}</td></tr>`}).join('');
- return `<div class="panel"><div class="tblhead"><h2>부서별 진행률</h2></div><div class="scroll"><table class="stack"><thead><tr><th>부서</th><th class="r">합의서</th><th class="r">미작성 · 작성 중</th><th class="r">컨펌 중</th><th class="r">수정 요청</th><th class="r">확정</th><th>확정률</th><th class="r">평균 처리 일수</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note" style="margin-bottom:0">평균 처리 일수는 확정된 합의서의 마지막 컨펌 요청부터 최종 확정까지 걸린 날입니다.</p></div>`}
+ return `<div class="panel"><div class="tblhead"><h2>부서별 진행률</h2></div><div class="scroll"><table class="stack"><thead><tr><th>부서</th><th class="r">합의서</th><th class="r">미작성 · 작성 중</th><th class="r">컨펌 중</th><th class="r">수정 요청</th><th class="r">확정</th><th>확정률</th><th class="r">평균 처리 일수</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note" style="margin-bottom:0">평균 처리 일수는 확정된 합의서의 마지막 제출부터 최종 확정까지 걸린 날입니다.</p></div>`}
 function aProg(){const grp=[['부문 목표합의서',DIVS.map(d=>'d_'+d)],['팀 목표합의서',TEAMS.map(t=>'t_'+t)],['리더 · 개인 목표합의서',roster().map(r=>'p_'+r.id)]];
  const st=(l,ids)=>{const n=ids.length,ok=ids.filter(a=>agr[a]?.st==='done').length;return `<div class="panel stat"><div class="lab">${l} 확정</div><div class="v">${ok}<small> / ${n}</small></div><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div></div>`};
  const wait=allAids().filter(a=>agr[a]?.st==='review'&&lines[a]?.chain?.[agr[a].step]==='HR'&&lines[a]?.author!==me).length;
@@ -1177,7 +1177,7 @@ const profOfUser=id=>{const u=(allUsers||[]).find(x=>x.id===id)||{};return{emp:u
 const deptTxt=u=>u.dept?[u.dept+(u.dept2?` · 겸 ${u.dept2}`:''),u.team].filter(Boolean).join(' '):'-';
 function aOrg(){rf=rf||{id:null,prod:[]};const ed=roster().some(r=>r.id===rf.id),pf=rf.id?profOfUser(rf.id):null,lab=!!pf;
  const mixTxt=r=>{const lab=isLab(r.team)&&!r.prod?.length,x=mixOf({type:r.type,team:r.team,lab,prod:r.prod});return Object.entries(x.parts).map(([k,v])=>`${{kpi:lab?'상시':'KPI',routine:'상시',proj:'프로젝트',prod:'제품'}[k]} ${v}`).join(' : ')};
- return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>컨펌 라인 · 작성자</h2></div><p class="note" style="margin-top:0">부문 목표합의서는 담당임원, 팀 목표합의서는 팀장이 씁니다. 겸임이면 같은 사람을 넣으세요. 고르면 바로 저장됩니다.</p>
+ return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>승인 단계 · 작성자</h2></div><p class="note" style="margin-top:0">부문 목표합의서는 담당임원, 팀 목표합의서는 팀장이 씁니다. 겸임이면 같은 사람을 넣으세요. 고르면 바로 저장됩니다.</p>
  <h3 class="fh">대표이사 · 담당임원 (부문)</h3><div class="form"><div><label>대표이사 (최종 컨펌)</label>${pickBox('ceo',cfg.ceo)}</div>${DIVS.map(d=>`<div><label>${esc(d)}</label>${pickBox('div:'+d,cfg.div[d])}</div>`).join('')}</div>
  <h3 class="fh">팀장 (팀)</h3><div class="form">${TEAMS.map(t=>`<div><label>${esc(t)} <span class="lab">${esc(divOf(t))}</span></label>${pickBox('lead:'+t,cfg.lead[t])}</div>`).join('')}</div></div>
  <div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>${ed?'대상자 수정':'대상자 추가'} <span class="lab">리더 · 개인 목표합의서 작성자</span></h2></div><div class="form">
@@ -1185,7 +1185,7 @@ function aOrg(){rf=rf||{id:null,prod:[]};const ed=roster().some(r=>r.id===rf.id)
  <div style="grid-column:span 2"><label>임직원 정보 <span class="lab">계정 탭에서 수정</span></label><p class="note" style="margin:8px 0 0">${pf?(pf.dept?`${esc(pf.dept)} ${esc(pf.team)} · ${esc(pf.pos||'직급 미입력')} · ${esc(pf.type)} → ${isLeadT(pf.type)?'리더':'개인'} 목표합의서`:'부서 · 팀 정보가 없습니다. 계정 탭 → 정보 수정에서 먼저 넣어 주세요.'):'임직원을 고르면 계정 탭에 넣은 정보가 표시됩니다.'}</p></div>
  <div><button class="btn" data-act="addR" ${rf.id?'':'disabled'}>${ed?'수정 저장':'대상자 추가'}</button>${ed?' <button class="btn ghost" data-act="cancelR">취소</button>':''}</div></div>
  ${lab?`<fieldset style="margin-top:14px;border:1px solid var(--line);border-radius:8px"><legend class="lab">제품 담당 (고르면 KPI : 제품 : 상시 = 8 : 1 : 1)</legend><div class="chips">${PRODUCTS.map(p=>`<label class="chip" style="cursor:pointer"><input type="checkbox" data-prod="${esc(p)}" ${rf.prod.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}</div></fieldset>`:''}</div>
- <div class="panel"><div class="tblhead"><h2>대상자 ${roster().length}명</h2>${pgFind('org','이름 · 부서 · 팀 검색')}</div>${roster().length?`<div class="scroll"><table class="stack dn" data-pg="org"><thead><tr><th>이름</th><th>부서 · 팀</th><th>직책</th><th>합의서</th><th>성과 구성</th><th>제품 담당</th><th>컨펌 라인</th><th></th></tr></thead><tbody>${roster().map(r=>`<tr data-q="${esc(pgKey(r))}"><td><b>${esc(nm(r.id))}</b></td><td>${esc(deptTxt(r))}</td><td>${esc(r.type||'팀원')}</td><td>${isLeadT(r.type)?'리더':'개인'}</td><td>${mixTxt(r)}</td><td>${esc((r.prod||[]).join(', ')||'-')}</td><td class="lab">${chainOf('p_'+r.id).map(who).map(esc).join(' → ')||'<span class="warn">미설정</span>'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editR" data-id="${esc(r.id)}">수정</button> <button class="btn ghost sm" data-act="delR" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 등록된 대상자가 없습니다. 위에서 임직원을 검색해 추가해 주세요.</p>'}</div>`}
+ <div class="panel"><div class="tblhead"><h2>대상자 ${roster().length}명</h2>${pgFind('org','이름 · 부서 · 팀 검색')}</div>${roster().length?`<div class="scroll"><table class="stack dn" data-pg="org"><thead><tr><th>이름</th><th>부서 · 팀</th><th>직책</th><th>합의서</th><th>성과 구성</th><th>제품 담당</th><th>승인 단계</th><th></th></tr></thead><tbody>${roster().map(r=>`<tr data-q="${esc(pgKey(r))}"><td><b>${esc(nm(r.id))}</b></td><td>${esc(deptTxt(r))}</td><td>${esc(r.type||'팀원')}</td><td>${isLeadT(r.type)?'리더':'개인'}</td><td>${mixTxt(r)}</td><td>${esc((r.prod||[]).join(', ')||'-')}</td><td class="lab">${chainOf('p_'+r.id).map(who).map(esc).join(' → ')||'<span class="warn">미설정</span>'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editR" data-id="${esc(r.id)}">수정</button> <button class="btn ghost sm" data-act="delR" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 등록된 대상자가 없습니다. 위에서 임직원을 검색해 추가해 주세요.</p>'}</div>`}
 function aCfg(){cfgD=cfgD||clone({title:cfg.title,stages:cfg.stages,metrics:cfg.metrics,evd:{selfDue:'',firstFrom:'',firstDue:'',secondFrom:'',secondDue:'',...cfg.evd}});const D=(p,v)=>`<input type="text" data-c="${p}" value="${esc(v||'')}" inputmode="numeric" maxlength="10" placeholder="예: 270104" autocomplete="off" data-date aria-label="${p}">`;
  return `<div class="cfg"><div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>단계별 일정</h2><label for="c-title" class="lab">KPI 이름</label><input id="c-title" type="text" data-c="title" value="${esc(cfgD.title)}" style="width:240px"></div>
  <div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>내용</th><th>시작일</th><th>종료일</th><th>예정 (확정 전)</th></tr></thead><tbody>${cfgD.stages.map((s,i)=>`<tr><td><b>${i+1}단계</b> ${esc(s.name)}</td><td class="lab">${esc(s.desc.join(' · '))}</td><td>${D(`stages.${i}.from`,s.from)}</td><td>${D(`stages.${i}.to`,s.to)}</td><td><input type="text" data-c="stages.${i}.plan" value="${esc(s.plan||'')}" maxlength="20" placeholder="예: 2027년 4월 예정" autocomplete="off" aria-label="${i+1}단계 예정"></td></tr>`).join('')}</tbody></table></div>
@@ -1213,7 +1213,7 @@ function render(){if(mustPw)return;
  const turn=on?allAids().filter(myTurn).length+chkTurns().length+rateTodo().length+calTurns().length:0,ra=$('nav a[data-v="review"]');ra.querySelector('.dot')?.remove();ra.insertAdjacentHTML('beforeend',turn?`<span class="dot nb" aria-label="내 차례 ${turn}건">${turn}</span>`:'');document.title=(turn?`(${turn}) `:'')+'임직원 성과관리';
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===(v==='check'||v==='eval'?'mine':v==='tree'?'strategy':v)?'page':'false'));
  {const n=$('nav'),c=n.querySelector('[aria-current=page]');if(c&&n.scrollWidth>n.clientWidth)n.scrollLeft=c.offsetLeft-40} // 좁은 화면: 지금 메뉴가 보이게
- const app=$('#app'),HERO={home:['나의 진행현황','지금 할 일을 한곳에 모았습니다. 누르면 바로 그 화면으로 갑니다.'],strategy:['전사 · 팀 목표','비전과 2027 전략, KPI 운영 일정입니다.'],tree:['전사 · 팀 목표','전사 → 부문 → 팀으로 이어지는 KPI입니다.'],mine:['내 성과관리','KPI와 마일스톤을 적고 컨펌을 요청합니다.'],check:['내 성과관리','분기마다 KPI별 진척을 짧게 적습니다.'],eval:['내 성과관리','한 해의 성과 · 역량 · 태도를 돌아보고 자기평가를 씁니다.'],review:['검토함','내가 컨펌 · 확인 · 평가할 것을 모두 여기서 처리합니다.'],admin:['전체 진행현황','목표합의 · 분기 점검 · 연말 평가가 어디까지 됐는지 보고 대신 처리합니다.'],staff:['직원 · 조직','계정을 만들고 컨펌 라인과 대상자를 정합니다.'],conf:['설정 · 기록','일정 · 메뉴 · 전사 지표를 정하고 보안 기록을 봅니다.']}[v];
+ const app=$('#app'),HERO={home:['나의 진행현황','지금 할 일을 한곳에 모았습니다. 누르면 바로 그 화면으로 갑니다.'],strategy:['전사 · 팀 목표','비전과 2027 전략, KPI 운영 일정입니다.'],tree:['전사 · 팀 목표','전사 → 부문 → 팀으로 이어지는 KPI입니다.'],mine:['내 성과관리','KPI와 마일스톤을 적고 제출합니다.'],check:['내 성과관리','분기마다 KPI별 진척을 짧게 적습니다.'],eval:['내 성과관리','한 해의 성과 · 역량 · 태도를 돌아보고 자기평가를 씁니다.'],review:['검토함','내가 컨펌 · 확인 · 평가할 것을 모두 여기서 처리합니다.'],admin:['전체 진행현황','목표합의 · 분기 점검 · 연말 평가가 어디까지 됐는지 보고 대신 처리합니다.'],staff:['직원 · 조직','계정을 만들고 승인 단계와 대상자를 정합니다.'],conf:['설정 · 기록','일정 · 메뉴 · 전사 지표를 정하고 보안 기록을 봅니다.']}[v];
  $('#hero').hidden=!db;$('#heroT').textContent=HERO[0];$('#cycle').textContent=HERO[1];
  if(!db||!cfgOk)return;
  if(!cfg){app.innerHTML=master?`<div class="panel empty"><h2>KPI가 아직 설정되지 않았습니다</h2><p>기본 일정으로 시작한 뒤 계정 · 조직 · 대상자를 등록합니다.</p><p style="margin-top:18px"><button class="btn" data-act="init">기본 설정으로 시작</button></p></div>`:empty('KPI가 아직 준비되지 않았습니다','경영관리팀에서 KPI를 열면 이 화면에서 작성할 수 있습니다.');return}
@@ -1263,21 +1263,23 @@ const secAt=x=>x.at?.toMillis?.()??x.at??Date.now();
 function aSec(){return `<div class="panel"><div class="tblhead"><h2>보안 기록 <span class="lab">최근 300건 · 고치거나 지울 수 없습니다</span></h2>${pgFind('sec','이름 · 한 일 · 내용 검색')}</div>${seclog.length?`<div class="scroll"><table class="stack dn" data-pg="sec" data-unit="건"><thead><tr><th>시각</th><th>한 사람</th><th>한 일</th><th>내용</th></tr></thead><tbody>${seclog.map(x=>`<tr data-q="${esc([nm(x.by),x.act,x.detail].join(' ').toLowerCase())}"><td style="white-space:nowrap">${new Date(secAt(x)).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})}</td><td style="white-space:nowrap"><b>${esc(nm(x.by))}</b></td><td style="white-space:nowrap"><span class="chip ${/거부|중지 계정/.test(x.act)?'no':''}">${esc(x.act)}</span></td><td style="overflow-wrap:anywhere">${esc(x.detail)}${x.old?' <span class="lab">(이전 내용 보관됨)</span>':''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 기록이 없습니다.</p>'}
  <p class="note">계정 · 관리자 권한 · 조직과 일정 설정 · 평가 점수와 등급 · 등급 조정 · 초기화 · 관리자의 분기 점검 처리 · 엑셀 파일 받기 · 비밀번호 변경 · 권한 거부가 남습니다. 목표합의서의 컨펌 · 대리 승인 · 되돌리기는 각 합의서의 이력에 남습니다. 로그인 실패는 이 기록에 남지 않습니다.</p></div>`}
 async function run(fn,msg){busy=true;render();try{await pend(fn());toast(msg)}catch(e){toast(errMsg(e))}busy=false;render()}
+// 저장값 '컨펌 요청'은 보안 규칙이 검사하므로 그대로 두고 화면 · 엑셀에서만 '제출'로 보인다
+const actTxt=a=>a==='컨펌 요청'?'제출':a;
 const logAdd=(d,act,msg='')=>[...(d?.log||[]),{at:Date.now(),by:me,act,msg}];
 function saveAgr(aid,submit){const m=meta(aid),d=clone(cur(aid));
  if(submit){const bad=agrBad(m,d);if(bad.length)return showBad(bad)}
  const doc={kind:m.k,items:d.items,ms:d.ms,routine:rtText(d),st:submit?'review':'draft',step:0,msg:d.msg||'',log:submit?logAdd(agr[aid],'컨펌 요청'):(agr[aid]?.log||[]),at:Date.now()};
- const go=()=>run(async()=>{await db.doc('agr/'+aid).set(doc);delete drafts[aid]},submit?'컨펌을 요청했습니다.':'임시저장했습니다.');
- submit?confirmBox('컨펌을 요청할까요?',`<p>${(lines[aid]?.chain||[]).map(who).map(esc).join(' → ')} 순서로 컨펌합니다. 수정 요청을 받기 전까지는 고칠 수 없습니다.</p>`,'컨펌 요청',go):go()}
+ const go=()=>run(async()=>{await db.doc('agr/'+aid).set(doc);delete drafts[aid]},submit?'제출했습니다.':'임시저장했습니다.');
+ submit?confirmBox('목표합의서를 제출할까요?',`<p>${(lines[aid]?.chain||[]).map(who).map(esc).join(' → ')} 순서로 컨펌합니다. 수정 요청을 받기 전까지는 고칠 수 없습니다.</p>`,'제출하기',go):go()}
 function decide(ok){const aid=sel,d=agr[aid],c=lines[aid]?.chain||[],msg=($('#evMsg')?.value||'').trim();if(!ok&&!msg){toast('수정할 내용을 적어 주세요.');return $('#evMsg')?.focus()}
  const last=d.step===c.length-1,act=!ok?'수정 요청':c[d.step]==='HR'?'검토 완료':last?'최종 확정':'컨펌';
  const patch=!ok?{st:'rejected',step:d.step,msg}:last?{st:'done',step:d.step,msg:''}:{st:'review',step:d.step+1,msg:''};
- confirmBox(`${esc(meta(aid).title)}${ok?`를 ${act}할까요?`:'의 수정을 요청할까요?'}`,`<p>${!ok?`수정 요청 사항: ${esc(msg)}<br>작성자가 고쳐서 처음부터 다시 컨펌을 요청합니다.`:last?'확정되면 이 목표합의서로 2027년을 평가합니다.':`다음 차례: ${esc(who(c[d.step+1]))}`}</p>`,act,
+ confirmBox(`${esc(meta(aid).title)}${ok?`를 ${act}할까요?`:'의 수정을 요청할까요?'}`,`<p>${!ok?`수정 요청 사항: ${esc(msg)}<br>작성자가 고쳐서 처음부터 다시 제출합니다.`:last?'확정되면 이 목표합의서로 2027년을 평가합니다.':`다음 차례: ${esc(who(c[d.step+1]))}`}</p>`,act,
   ()=>run(()=>db.doc('agr/'+aid).update({...patch,log:logAdd(d,act,ok?'':msg),decidedAt:Date.now()}),ok?`${act}했습니다.`:'수정을 요청했습니다.'))}
 async function syncLines(){if(syncing)return;syncing=true;try{const want=Object.fromEntries(allAids().map(a=>[a,{author:meta(a).author||null,chain:chainOf(a)}])),b=db.batch();let n=0;
  for(const[id,v]of Object.entries(want)){if(JSON.stringify(lines[id]??null)!==JSON.stringify(v)){b.set(db.doc('lines/'+id),v);n++}}
  for(const id of Object.keys(lines))if(!want[id]){b.delete(db.doc('lines/'+id));n++}
- if(n)await b.commit();note('line')}catch(e){console.error(e);note('line','컨펌 라인을 갱신하지 못했습니다. 30초마다 다시 시도합니다. 이 알림이 사라질 때까지 창을 닫지 마세요.');setTimeout(trySync,30000)}syncing=false}
+ if(n)await b.commit();note('line')}catch(e){console.error(e);note('line','승인 단계를 갱신하지 못했습니다. 30초마다 다시 시도합니다. 이 알림이 사라질 때까지 창을 닫지 마세요.');setTimeout(trySync,30000)}syncing=false}
 async function setCfg(patch,msg){busy=true;try{await secLog('설정 변경',['config/main'],cfgTxt(patch),b=>b.update(db.doc('config/main'),patch));if(msg)toast(msg)}catch(e){toast(errMsg(e))}busy=false;render()}
 
 // ───────── 이벤트 ─────────
@@ -1339,7 +1341,7 @@ else if(a==='mineSel'){mineSel=id;render();window.scrollTo({top:0})}
  else if(a==='proxy'){const d=agr[id],c=lines[id]?.chain||[];if(d?.st!=='review'||meta(id).author===me)return;const x=c[d.step],last=d.step===c.length-1,act=`${who(x)} 승인 (관리자 대리 처리)`;
   confirmBox(`${esc(meta(id).title)}를 대리 승인할까요?`,`<p>지금 차례인 <b>${esc(who(x))}</b> 대신 관리자가 승인합니다. 이력에 ‘관리자 대리 처리’로 남습니다.<br>${last?'마지막 단계라 바로 확정됩니다.':`다음 차례: ${esc(who(c[d.step+1]))}`}</p>`,'대리 승인',
    ()=>run(()=>db.doc('agr/'+id).update({...(last?{st:'done',step:d.step}:{st:'review',step:d.step+1}),msg:'',log:logAdd(d,act),decidedAt:Date.now()}),'대리 승인했습니다.'))}
- else if(a==='reopen'){if(!verReady())return;const done=agr[id]?.st==='done';askWhy(`${esc(meta(id).title)}를 되돌릴까요?`,`<p>수정 요청 상태로 바뀌어 작성자가 다시 고쳐서 처음부터 컨펌을 요청합니다.${done?' 지금 확정본은 변경 이력에 남습니다.':''}</p>`,'되돌리기',w=>run(()=>reopenAgr(id,w,'되돌림').commit(),'되돌렸습니다.'))}
+ else if(a==='reopen'){if(!verReady())return;const done=agr[id]?.st==='done';askWhy(`${esc(meta(id).title)}를 되돌릴까요?`,`<p>수정 요청 상태로 바뀌어 작성자가 고쳐서 처음부터 다시 제출합니다.${done?' 지금 확정본은 변경 이력에 남습니다.':''}</p>`,'되돌리기',w=>run(()=>reopenAgr(id,w,'되돌림').commit(),'되돌렸습니다.'))}
  else if(a==='unchange'){const v=agrver[id]?.list?.at(-1),d=agr[id];if(!v||!d||d.st==='done')return;confirmBox('목표 변경을 취소할까요?',`<p>${esc(meta(id).title)}를 마지막 확정본으로 되돌리고 확정 상태로 바꿉니다. 고치던 내용은 사라집니다.</p>`,'변경 취소',()=>run(()=>db.doc('agr/'+id).update({items:clone(v.items),ms:clone(v.ms),routine:v.routine,st:'done',step:Math.max(0,(lines[id]?.chain||[]).length-1),msg:'',log:logAdd(d,'변경 취소'),decidedAt:Date.now()}),'마지막 확정본으로 되돌렸습니다.'))}
  else if(a==='cq'){cq=b.dataset.k;render()}
  else if(a==='csel'){csel=id;render();window.scrollTo({top:0})}
@@ -1355,7 +1357,7 @@ else if(a==='mineSel'){mineSel=id;render();window.scrollTo({top:0})}
  else if(a==='chkReset'){const c=chk[id];if(!master||!c)return;const l=`${meta(cAid(id)).title} · ${stg(cQ(id)).name}`;askWhy('이 점검을 초기화할까요?',`<p>${esc(l)}에 쓴 내용을 모두 지우고 미작성으로 되돌립니다.</p><p class="note">지우기 전 내용은 보안 기록에 남지만, 화면에서 바로 되살리는 버튼은 없습니다.</p>`,'초기화',w=>run(()=>secLog('분기 점검 초기화',['chk/'+id,'chkst/'+id],`${l} · 사유: ${w}`,b=>{b.delete(db.doc('chk/'+id));b.delete(db.doc('chkst/'+id))},{['chk/'+id]:c}).then(()=>{delete drafts['c:'+id]}),'초기화했습니다.'))}
  else if(a==='chgOk'||a==='chgNo'){const c=chk[id],aid=cAid(id),ok=a==='chgOk';if(!c?.chg?.on||c.st!=='ok'||c.chgRes||meta(aid).author===me||(ok&&!verReady()))return;
   const save=(why,b)=>run(()=>{b.set(db.doc('chk/'+id),{...clone(c),chgRes:{ok,why,at:Date.now(),by:me}});secAdd(b,ok?'목표 변경 허용':'목표 변경 허용 안 함',['chk/'+id],meta(aid).title+(why?' · '+why:''));return b.commit()},ok?'변경을 허용했습니다. 합의서가 다시 열렸습니다.':'변경을 허용하지 않았습니다.');
-  ok?confirmBox('목표 변경을 허용할까요?',`<p>${esc(meta(aid).title)}의 지금 확정본을 변경 이력에 남기고 합의서를 다시 엽니다. 고친 뒤 컨펌 라인을 처음부터 거칩니다.</p>`,'변경 허용',()=>save('',agr[aid]?.st==='done'?reopenAgr(aid,c.chg.why,'목표 변경 허용'):db.batch())):askWhy('변경을 허용하지 않을까요?','<p>사유는 작성자에게 보입니다. 지금 목표가 그대로 유지됩니다.</p>','허용 안 함',w=>save(w,db.batch()))}
+  ok?confirmBox('목표 변경을 허용할까요?',`<p>${esc(meta(aid).title)}의 지금 확정본을 변경 이력에 남기고 합의서를 다시 엽니다. 고친 뒤 승인 단계를 처음부터 거칩니다.</p>`,'변경 허용',()=>save('',agr[aid]?.st==='done'?reopenAgr(aid,c.chg.why,'목표 변경 허용'):db.batch())):askWhy('변경을 허용하지 않을까요?','<p>사유는 작성자에게 보입니다. 지금 목표가 그대로 유지됩니다.</p>','허용 안 함',w=>save(w,db.batch()))}
  else if(a==='init'){busy=true;try{if((await db.doc('config/main').get({source:'server'})).exists){busy=false;return toast('이미 저장된 설정이 있습니다. 새로고침해 주세요.')}await secLog('설정 변경',['config/main'],'기본 설정으로 시작',b=>b.set(db.doc('config/main'),clone(DEF)));toast('기본 설정으로 KPI를 열었습니다.')}catch(er){toast(errMsg(er))}busy=false}
  else if(a==='unpick'){const k=b.dataset.k;if(k==='person')rf.id=null,rf.prod=[];else orgSet(k,null);render()}
  else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){const ex=roster().find(r=>r.id===id);rf={id,prod:ex?.prod||[]};render()}else orgSet(k,id)}
@@ -1472,12 +1474,12 @@ function live(ref,ok,er){let on=false;return ref.onSnapshot({includeMetadataChan
 const agrGot=aid=>linesOk&&(!lines[aid]||ready('agr/'+aid));
 const loading=()=>empty('내용을 불러오는 중입니다','다 불러온 뒤에 쓸 수 있습니다. 계속 이 화면이면 새로고침해 주세요.<br><br>'+RELOAD);
 
-// 합의서 구독: 부문 · 팀은 모두가 읽고, 개인은 작성자 · 컨펌 라인만 (관리자는 컬렉션 전체)
+// 합의서 구독: 부문 · 팀은 모두가 읽고, 개인은 작성자 · 승인 단계만 (관리자는 컬렉션 전체)
 // 권한이 없어 거부된 구독은 다시 시도하지 않는다 (다시 그릴 때마다 재구독하는 반복 방지)
 function sub(key,ref,fn){if(subs[key])return;subs[key]=live(ref,fn,e=>{subs[key]=()=>{};const no=e?.code==='permission-denied';if(no&&/^(self|first|second)\//.test(key))return;if(no)secDeny('읽기 거부 · '+key);loadBad()})}
 function subAgr(){if(admin||!db)return;const sc=scope();for(const a of [...DIVS.filter(d=>!sc||sc.divs.includes(d)).map(d=>'d_'+d),...TEAMS.filter(t=>!sc||sc.team(t)).map(t=>'t_'+t)])sub(a,db.doc('agr/'+a),s=>{if(s.exists)agr[a]=s.data();else delete agr[a];render()});
  for(const[a,l]of Object.entries(lines))if(a.startsWith('p_')&&(l.author===me||(l.chain||[]).includes(me)))sub(a,db.doc('agr/'+a),s=>{if(s.exists)agr[a]=s.data();else delete agr[a];render()})}
-// 분기 점검 · 확정본 이력 구독: 내 것과 내가 컨펌 라인인 것만 (관리자는 컬렉션 전체). 작성 중으로 돌아가 읽기가 막힌 점검은 상태가 바뀌면 다시 구독한다
+// 분기 점검 · 확정본 이력 구독: 내 것과 내가 승인 단계인 것만 (관리자는 컬렉션 전체). 작성 중으로 돌아가 읽기가 막힌 점검은 상태가 바뀌면 다시 구독한다
 const chkDead={};
 function chkSub(id){const k='chk/'+id;if(subs[k]||(id in chkDead&&chkDead[id]===chkst[id]?.at))return;subs[k]=live(db.doc(k),s=>{chkGot.add(id);if(s.exists)chk[id]=s.data();else delete chk[id];render()},e=>{delete subs[k];delete chk[id];chkDead[id]=chkst[id]?.at;if(e?.code!=='permission-denied')loadBad()})}
 function subCal(){if(master||!db)return;for(const d of DIVS)if(cfg.div[d]===me)sub('cal/'+d,db.doc('cal/'+d),s=>{if(s.exists)cals[d]=s.data();else delete cals[d];render()});else delete cals[d]}
