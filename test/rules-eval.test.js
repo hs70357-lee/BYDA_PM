@@ -1,4 +1,4 @@
-// node test/rules-eval.test.js [규칙 파일] — firestore.rules의 연말 평가 조건(self · first · second)과 목표합의서 작성 시작일(agr)을 꺼내 상황별로 돌려 본다
+// node test/rules-eval.test.js [규칙 파일] — firestore.rules의 연말 평가 조건(self · first · second)과 목표합의서 작성 시작일 · 상위 확정(agr)을 꺼내 상황별로 돌려 본다
 // shortcut: 규칙 문법을 JS로 바꿔 읽는 간이 시험이다. 문법 오류는 Firebase 콘솔이 게시할 때 잡는다. Java가 있으면 공식 에뮬레이터로 바꾼다
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(process.argv[2]||__dirname+'/../firestore.rules','utf8').replace(/\r/g,'').replace(/^\s*\/\/.*$/gm,'');
@@ -11,7 +11,7 @@ class RMap{constructor(o){Object.assign(this,o)}get(k,d){return k in this?this[k
 const list=a=>{a.size=()=>a.length;a.hasOnly=b=>a.every(x=>b.includes(x));a.removeAll=b=>list(a.filter(x=>!b.includes(x)));return a};
 const wrap=v=>Array.isArray(v)?list(v.map(wrap)):v&&typeof v==='object'?new RMap(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,wrap(x)]))):v;
 String.prototype.matches=function(r){return new RegExp('^(?:'+r+')$').test(this)};
-const FN=['stopped','isAdmin','isMaster','menuOn','me','staff','isMe','line','hasLine','cfgm','evDay','todayKst','notSubmitted','score','selfOk','rater','begun','evOpen','rater1','rater2','selfIn','done','evalOk','manages','isAuthor','editable','agrKeys','agrOpen'];
+const FN=['stopped','isAdmin','isMaster','menuOn','me','staff','isMe','line','hasLine','cfgm','evDay','todayKst','notSubmitted','score','selfOk','rater','begun','evOpen','rater1','rater2','selfIn','done','evalOk','manages','isAuthor','editable','agrKeys','agrOpen','parentDone'];
 function can(op,col,uid,db,day,data,P='u1'){const t=day.split('-').map(Number),cur=db[col+'/'+P];
  const env={RMap,list,has:(o,k)=>Array.isArray(o)?o.includes(k):k in o,int:Number,duration:{value:()=>0},resource:cur?{data:wrap(cur)}:null,
   request:{auth:{uid},time:{valueOf:()=>0},resource:{data:wrap(data||{})}},exists:p=>p in db,get:p=>{if(!(p in db))throw Error('없는 문서 '+p);return{data:wrap(db[p])}},id:P,a:P};
@@ -56,8 +56,8 @@ T('사용 중지한 팀장',false,W,'first','lead',DB(ON,{},{'self/u1':S,'users/
 T('마스터: 자기평가 읽기 (시작 전에도)',true,'read','self','boss',{...DB('',{},{'self/u1':S}),'admins/boss':{role:'master'},'users/boss':{}},D);
 T('마스터: 보안 기록 없이 저장',false,W,'first','boss',{...DB(ON,{},{'self/u1':S}),'admins/boss':{role:'master'},'users/boss':{}},D,ev());
 // 목표합의서 작성 시작일 (이력 · 승인 차례는 여기서 보지 않는다)
-const A=(s2,s3,x={},cfg={})=>({'config/main':{stages:[{k:'s2',from:s2},{k:'s3',from:s3}],...cfg},'users/u1':{},'lines/p_u1':{author:'u1',chain:['lead']},'lines/t_팀':{author:'u1',chain:['HR']},'lines/d_부':{author:'u1',chain:['HR']},...x});
-const G=(st='draft')=>({kind:'leader',items:[],ms:[],routine:'',st,step:0,msg:'',log:[{act:'컨펌 요청'}],at:1}),AT=(name,want,p,db,data=G())=>T(name,want,W,'agr','u1',db,D,data,p);
+const A=(s2,s3,x={},cfg={})=>({'config/main':{stages:[{k:'s2',from:s2},{k:'s3',from:s3}],...cfg},'users/u1':{},'lines/p_u1':{author:'u1',chain:['lead'],parent:'t_팀'},'lines/t_팀':{author:'u1',chain:['HR'],parent:'d_부'},'lines/d_부':{author:'u1',chain:['HR'],parent:null},...x});
+const G=(st='draft')=>({kind:'leader',items:[],ms:[],routine:'',st,step:0,msg:'',log:[{act:'컨펌 요청'}],at:1}),AT=(name,want,p,db,data=G())=>T(name,want,W,'agr','u1',Object.fromEntries(Object.entries({...(p==='p_u1'?{'agr/t_팀':{st:'done'}}:p==='t_팀'?{'agr/d_부':{st:'done'}}:{}),...db}).filter(e=>e[1])),D,data,p);
 AT('개인 시작일 비어 있음: 임시저장',false,'p_u1',A(ON,''));
 AT('개인 시작일 비어 있음: 제출',false,'p_u1',A(ON,''),G('review'));
 AT('개인 시작 전날: 임시저장',false,'p_u1',A(ON,'2028-01-11'));
@@ -68,4 +68,14 @@ AT('개인 시작일만 비어 있음: 부문 제출',true,'d_부',A(ON,''),G('r
 AT('팀 시작일 비어 있음: 팀 임시저장',false,'t_팀',A('',ON));
 AT('수정 요청 받은 개인: 다시 제출',true,'p_u1',A(ON,ON,{'agr/p_u1':G('rejected')}),G('review'));
 AT('이미 제출한 개인: 고쳐 저장',false,'p_u1',A(ON,ON,{'agr/p_u1':G('review')}));
+// 부문 확정 → 팀, 팀 확정 → 개인
+const U=(p,st)=>({['agr/'+p]:{st}});
+for(const st of ['draft','review','rejected']){AT(`부문 ${st}: 팀 임시저장`,false,'t_팀',A(ON,ON,U('d_부',st)));AT(`팀 ${st}: 개인 제출`,false,'p_u1',A(ON,ON,U('t_팀',st)),G('review'))}
+AT('부문 문서 없음: 팀 임시저장',false,'t_팀',A(ON,ON,{'agr/d_부':undefined}));
+AT('팀 문서 없음: 개인 임시저장',false,'p_u1',A(ON,ON,{'agr/t_팀':undefined}));
+AT('부문만 확정 · 팀 작성 중: 개인 임시저장',false,'p_u1',A(ON,ON,U('t_팀','draft')));
+AT('부문 확정: 팀 제출',true,'t_팀',A(ON,ON),G('review'));
+AT('팀 확정: 개인 제출',true,'p_u1',A(ON,ON),G('review'));
+AT('부문은 상위 없이 임시저장',true,'d_부',A(ON,ON));
+AT('상위 정보가 아직 없음: 개인 임시저장',false,'p_u1',A(ON,ON,{'lines/p_u1':{author:'u1',chain:['lead']}}));
 res.forEach(r=>console.log(r.join(' ')));const bad=res.filter(r=>r[0]==='BAD').length;console.log(`${res.length}건 중 불일치 ${bad}건`);assert.strictEqual(bad,0);

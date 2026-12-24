@@ -31,7 +31,7 @@ service cloud.firestore {
       return isAdmin() || (request.auth != null && me().get('disabled', false) != true);
     }
     function isMe(id) { return staff() && request.auth.uid == id; }
-    // 목표합의서 작성자 · 컨펌 라인: lines/{합의서 id} = {author, chain:[uid 또는 'HR']} (관리자 화면이 자동 저장)
+    // 목표합의서 작성자 · 컨펌 라인: lines/{합의서 id} = {author, chain:[uid 또는 'HR'], parent:상위 합의서 id} (관리자 화면이 자동 저장)
     function line(a) { return get(/databases/$(database)/documents/lines/$(a)).data; }
     function hasLine(a) { return exists(/databases/$(database)/documents/lines/$(a)); }
     function isAuthor(a) { return staff() && hasLine(a) && line(a).get('author', '') == request.auth.uid; }
@@ -278,6 +278,12 @@ service cloud.firestore {
       let i = a.matches('^[dt]_.*') ? 0 : 1;
       return s.size() > 1 && s[i].k == ['s2', 's3'][i] && s[i].from != '' && todayKst() >= int(s[i].from.replace('-', ''));
     }
+    // 상위 합의서가 확정됐는지: 팀 → 부문, 리더 · 개인 → 팀. 상위는 lines/{a}.parent (부문은 null)이고, 값이 없으면 닫힌다 (index.html의 agrWait과 같은 기준)
+    function parentDone(a) {
+      let p = line(a).get('parent', '');
+      return p == null || (p != '' && exists(/databases/$(database)/documents/agr/$(p))
+        && get(/databases/$(database)/documents/agr/$(p)).data.get('st', '') == 'done');
+    }
     match /agr/{a} {
       allow read: if isAdmin() || (staff() && (isAuthor(a) || inChain(a) || isCeo() || canSee(a)));
       // 작성자: 임시저장은 이력 그대로, 컨펌 요청은 '컨펌 요청' 1건 추가
@@ -286,7 +292,7 @@ service cloud.firestore {
       allow delete: if isMaster() && logged('agr/' + a);
       allow create, update: if (manages(a) && (logOk(1)
               || (logOk(0) && ((isAuthor(a) && editable() && request.resource.data.get('st', '') == 'draft') || logged('agr/' + a)))))
-        || (isAuthor(a) && menuOn('mine') && agrOpen(a) && editable() && agrKeys() && request.resource.data.get('step', -1) == 0
+        || (isAuthor(a) && menuOn('mine') && agrOpen(a) && parentDone(a) && editable() && agrKeys() && request.resource.data.get('step', -1) == 0
             && ((request.resource.data.get('st', '') == 'draft' && logOk(0))
               || (request.resource.data.get('st', '') == 'review' && logOk(1)
                   && request.resource.data.log[request.resource.data.log.size() - 1].act == '컨펌 요청')))

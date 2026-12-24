@@ -584,7 +584,7 @@ function chainOf(aid){const m=meta(aid),ex=cfg.div[m.dept]||null,ceo=cfg.ceo||nu
  else c=cfg.lead[m.team]===m.author?['HR',ex,ceo]:[cfg.lead[m.team]===ceo?null:cfg.lead[m.team],'HR',ex,ceo]; // 팀장이 대표이사면 맨 끝에서 한 번만 승인 // 팀장 본인: 경영관리팀 → 담당임원 → 대표이사
  // 작성자는 빠지지만 대표이사는 본인이 쓴 것도 경영관리팀 검토 뒤 최종 승인한다
  const out=[];for(const x of c)if(x&&(x!==m.author||x===ceo)&&!out.includes(x))out.push(x);return out}
-const parentAid=m=>m.k==='div'?null:m.k==='team'?'d_'+m.dept:'t_'+m.team;
+const parentAid=m=>m.k==='div'?null:m.k==='team'||!m.team?'d_'+m.dept:'t_'+m.team; // 팀이 없는 사람은 부문 목표합의서를 바로 받는다
 const parentItems=m=>m.k==='div'?[]:(agr[parentAid(m)]?.items||[]).filter(i=>i.sec==='kpi');
 function linkName(m,it){if(it.sec!=='kpi')return'';if(m.k==='div')return TASK[it.link]?.name||'-';const p=parentItems(m).find(x=>x.id===it.link);return p?p.name:'-'}
 // 개인 KPI → 팀 KPI → 부문 KPI → 전략 핵심과제
@@ -600,7 +600,9 @@ function fresh(aid){const m=meta(aid),d=clone(agr[aid])||{};d.items=d.items||[];
 const normE=x=>{x=clone(x)||{};return{scores:{perf:'',comp:'',att:'',...x.scores},why:{perf:'',comp:'',att:'',...x.why},opinion:x.opinion||'',promo:x.promo||''}};
 const fresh2=aid=>aid==='self'?normS(mySelf):aid.startsWith('c:')?normC(aid.slice(2)):/^e[12]:/.test(aid)?normE(evDocs[(aid[1]==='1'?'first/':'second/')+aid.slice(3)]):aid.startsWith('g:')?clone({grades:cals[aid.slice(2)]?.grades||{},why:cals[aid.slice(2)]?.why||{}}):fresh(aid),cur=aid=>drafts[aid]||fresh2(aid),draft=aid=>drafts[aid]||(drafts[aid]=fresh2(aid));
 const openFrom=m=>stg(m.k==='div'||m.k==='team'?'s2':'s3').from;
-const writable=m=>!!openFrom(m)&&today()>=openFrom(m); // 시작일이 비어 있으면 아직 열지 않는다 (firestore.rules의 agrOpen과 같은 기준)
+// 아직 쓸 수 없는 이유: 시작일 전 'date'(비어 있어도) · 상위 합의서 확정 전 'parent' ('' = 가능). firestore.rules의 agrOpen · parentDone과 같은 기준
+const agrWait=m=>!openFrom(m)||today()<openFrom(m)?'date':m.k!=='div'&&agr[parentAid(m)]?.st!=='done'?'parent':'',writable=m=>!agrWait(m);
+const upName=m=>meta(parentAid(m)).k==='div'?'부문 목표합의서':'팀 목표합의서';
 function stTxt(aid){const d=agr[aid],c=lines[aid]?.chain||[];if(!d)return'미작성';if(!d.st||d.st==='draft')return'작성 중';if(d.st==='rejected')return'수정 요청';if(d.st==='done')return'확정';return `승인 대기 ${d.step+1}/${c.length} · ${who(c[d.step])}`}
 const stChip=aid=>{const s=agr[aid]?.st;return `<span class="chip ${s==='done'?'ok':s==='rejected'?'no':s==='review'?'on':''}">${esc(stTxt(aid))}</span>`};
 const myTurn=aid=>{const d=agr[aid],x=lines[aid]?.chain?.[d?.step];return d?.st==='review'&&(x===me||(x==='HR'&&master&&lines[aid]?.author!==me))}; // 관리자도 본인 합의서는 경영관리팀 검토를 못 한다
@@ -712,7 +714,7 @@ function vHome(){const t=today(),now=cfg.stages.find(s=>s.from&&t>=s.from&&t<=(s
   ...rateTodo().map(r=>{const n=r.is1?1:2;return go('rate',r.id,`${nm(r.id)} ${n}차 평가`,[r.team,r.pos].filter(Boolean).join(' · '),tag('평가')+`<span class="chip on">${n}차 미제출${D(E[n===1?'firstDue':'secondDue'])}</span>`)})];
  const N=write.length+look.length,row=(v,id,l,c)=>`<button class="lrow" data-act="go" data-v="${v}" data-id="${esc(id)}"><span>${l}</span>${c}</button>`;
  const todo=card(`지금 할 일 <small>${N}건</small>`,N?`<div class="mlist">${write.join('')}${look.slice(0,6).join('')}</div>${look.length>6?`<p class="note" style="margin:8px 0 0">검토할 것이 ${look.length-6}건 더 있습니다. <a href="#review">검토함에서 모두 보기</a></p>`:''}`:'<p class="note" style="margin:0">지금 할 일이 없습니다. 내 차례가 되면 여기에 표시됩니다.</p>');
- const my=mine.length||selfOn?card('내 진행 상황',mine.map(a=>row('mine',a,`${esc(meta(a).kind)} 목표합의서`,isOpen(agr[a])&&!writable(meta(a))?`<span class="chip">작성 전 · ${rng(stg(meta(a).k==='team'||meta(a).k==='div'?'s2':'s3'))}</span>`:stChip(a))).join('')+(qOn?mine.filter(a=>chkDue(q,a)).map(a=>row('check',q+'_'+a,`${esc(stg(q).name)} · ${esc(meta(a).kind)}`,cChip(q+'_'+a))).join(''):'')+(selfOn?row('eval','self','자기평가',`<span class="chip ${mySelf?.submitted?'ok':'on'}">${mySelf?.submitted?'제출':'미제출'}</span>`):'')):'';
+ const my=mine.length||selfOn?card('내 진행 상황',mine.map(a=>row('mine',a,`${esc(meta(a).kind)} 목표합의서`,isOpen(agr[a])&&!writable(meta(a))?`<span class="chip">작성 전 · ${agrWait(meta(a))==='date'?rng(stg(meta(a).k==='team'||meta(a).k==='div'?'s2':'s3')):upName(meta(a))+' 확정 대기'}</span>`:stChip(a))).join('')+(qOn?mine.filter(a=>chkDue(q,a)).map(a=>row('check',q+'_'+a,`${esc(stg(q).name)} · ${esc(meta(a).kind)}`,cChip(q+'_'+a))).join(''):'')+(selfOn?row('eval','self','자기평가',`<span class="chip ${mySelf?.submitted?'ok':'on'}">${mySelf?.submitted?'제출':'미제출'}</span>`):'')):'';
  const all=admin?card('전체 진행현황',[['부문',DIVS.map(d=>'d_'+d)],['팀',TEAMS.map(t=>'t_'+t)],['리더 · 개인',roster().map(r=>'p_'+r.id)]].map(([l,ids])=>{const n=ids.length,ok=ids.filter(a=>agr[a]?.st==='done').length;return `<div class="lrow"><span>${l} 목표합의 확정</span><span><b>${ok}</b> / ${n}</span><div class="mtr"><i style="width:${n?ok/n*100:0}%"></i></div></div>`}).join(''),'<a class="btn ghost sm" href="#admin">자세히</a>'):'';
  return `<div class="panel stg"><span class="lab">지금 단계</span> ${stage}<a class="btn ghost sm" href="#strategy">전체 일정</a></div><div class="home${my||all?'':' one'}"><div>${todo}</div>${my||all?`<div>${my}${all}</div>`:''}</div>`}
 function vMine(){const mine=allAids().filter(a=>meta(a).author===me);
@@ -722,7 +724,8 @@ function vMine(){const mine=allAids().filter(a=>meta(a).author===me);
  const s=stg(m.k==='div'||m.k==='team'?'s2':'s3'),fin=stg('s4');
  const note=`<div class="hint">작성 기간 <b>${rng(s)}</b> · 최종 확정 <b>${fin.plan||fmtD(fin.to)}</b>까지. 승인이 끝나면 확정되고, 수정 요청을 받으면 고쳐서 다시 제출합니다.</div>`;
  if(!isOpen(d))return tabs+agrRead(aid);
- if(!writable(m))return tabs+`<div class="panel empty"><h2>아직 작성 기간이 아닙니다</h2><p>${esc(m.title)}는 ‘${esc(s.name)}’ 시작일부터 작성합니다. (${rng(s)})${d?'<br>앞서 저장한 내용은 그대로 보관되어 있습니다.':''}</p></div>`;
+ const w=agrWait(m),pa=parentAid(m);
+ if(w)return tabs+`<div class="panel empty"><h2>${w==='date'?'아직 작성 기간이 아닙니다':`${upName(m)}가 확정되면 작성할 수 있습니다`}</h2><p>${w==='date'?`${esc(m.title)}는 ‘${esc(s.name)}’ 시작일부터 작성합니다. (${rng(s)})`:`${esc(meta(pa).title)} ${stChip(pa)}`}${d?'<br>앞서 저장한 내용은 그대로 보관되어 있습니다.':''}</p></div>`;
  return tabs+note+agrEdit(aid)}
 function scope(){if(admin||(cfg.ceo&&cfg.ceo===me))return null;const p=prof||{},ex=DIVS.filter(d=>cfg.div[d]===me);
  const divs=[...new Set([p.dept,p.dept2,...ex,...TEAMS.filter(t=>cfg.lead[t]===me).map(divOf)].filter(d=>DIVS.includes(d)))];
@@ -1200,7 +1203,7 @@ function aOrg(){rf=rf||{id:null,prod:[]};const ed=roster().some(r=>r.id===rf.id)
 function aCfg(){cfgD=cfgD||clone({title:cfg.title,stages:cfg.stages,metrics:cfg.metrics,evd:{selfDue:'',firstFrom:'',firstDue:'',secondFrom:'',secondDue:'',...cfg.evd}});const D=(p,v)=>`<input type="text" data-c="${p}" value="${esc(v||'')}" inputmode="numeric" maxlength="10" placeholder="예: 270104" autocomplete="off" data-date aria-label="${p}">`;
  return `<div class="cfg"><div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>단계별 일정</h2><label for="c-title" class="lab">KPI 이름</label><input id="c-title" type="text" data-c="title" value="${esc(cfgD.title)}" style="width:240px"></div>
  <div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>내용</th><th>시작일</th><th>종료일</th><th>예정 (확정 전)</th></tr></thead><tbody>${cfgD.stages.map((s,i)=>`<tr><td><b>${i+1}단계</b> ${esc(s.name)}</td><td class="lab">${esc(s.desc.join(' · '))}</td><td>${D(`stages.${i}.from`,s.from)}</td><td>${D(`stages.${i}.to`,s.to)}</td><td><input type="text" data-c="stages.${i}.plan" value="${esc(s.plan||'')}" maxlength="20" placeholder="예: 2027년 4월 예정" autocomplete="off" aria-label="${i+1}단계 예정"></td></tr>`).join('')}</tbody></table></div>
- <details class="ex" style="margin:8px 0 0"><summary>날짜 · 예정 입력 도움말</summary><p class="note" style="margin-top:4px">부문 · 팀 목표합의서는 ‘부문·팀 KPI 수립’ 시작일부터, 리더 · 개인 목표합의서는 ‘개인 KPI 작성·승인’ 시작일부터 쓸 수 있습니다. 시작일이 비어 있으면 열리지 않습니다. 종료일이 지나도 입력은 막지 않습니다. 날짜가 아직 확정되지 않았으면 ‘예정’ 칸에 ‘2027년 4월 예정’처럼 적어 두세요. 예정이 적혀 있으면 화면에는 날짜 대신 예정이 보이고, 날짜를 확정하면 예정 칸을 비우면 됩니다. 작성 시작 · 진행 중 표시는 시작일 · 종료일을 따릅니다.</p></details></div>
+ <details class="ex" style="margin:8px 0 0"><summary>날짜 · 예정 입력 도움말</summary><p class="note" style="margin-top:4px">부문 · 팀 목표합의서는 ‘부문·팀 KPI 수립’ 시작일부터, 리더 · 개인 목표합의서는 ‘개인 KPI 작성·승인’ 시작일부터 쓸 수 있습니다. 시작일이 비어 있으면 열리지 않습니다. 팀은 부문 목표합의서가, 리더 · 개인은 팀 목표합의서가 확정되어야 쓸 수 있습니다. 종료일이 지나도 입력은 막지 않습니다. 날짜가 아직 확정되지 않았으면 ‘예정’ 칸에 ‘2027년 4월 예정’처럼 적어 두세요. 예정이 적혀 있으면 화면에는 날짜 대신 예정이 보이고, 날짜를 확정하면 예정 칸을 비우면 됩니다. 작성 시작 · 진행 중 표시는 시작일 · 종료일을 따릅니다.</p></details></div>
  <div class="cfg2"><div class="panel"><div class="tblhead"><h2>연말 평가 일정</h2></div><div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>시작일</th><th>마감일</th></tr></thead><tbody>
  <tr><td><b>① 자기평가</b></td><td class="lab">연말 평가 시작일 (${esc(rng(cfgD.stages.find(x=>x.k==='ev')||{}))})</td><td>${D('evd.selfDue',cfgD.evd.selfDue)}</td></tr>
  <tr><td><b>② 1차 평가</b></td><td>${D('evd.firstFrom',cfgD.evd.firstFrom)}</td><td>${D('evd.firstDue',cfgD.evd.firstDue)}</td></tr>
@@ -1285,7 +1288,7 @@ async function run(fn,msg){busy=true;render();try{await pend(fn());toast(msg)}ca
 // 저장값 '컨펌 요청'은 보안 규칙이 검사하므로 그대로 두고 화면 · 엑셀에서만 '제출'로 보인다
 const actTxt=a=>({'컨펌 요청':'제출','컨펌':'승인'}[a]||a);
 const logAdd=(d,act,msg='')=>[...(d?.log||[]),{at:Date.now(),by:me,act,msg}];
-function saveAgr(aid,submit){const m=meta(aid),d=clone(cur(aid));if(!writable(m))return toast('아직 작성 기간이 아닙니다. 시작일부터 저장 · 제출할 수 있습니다.');
+function saveAgr(aid,submit){const m=meta(aid),d=clone(cur(aid));const w=agrWait(m);if(w)return toast(w==='date'?'아직 작성 기간이 아닙니다. 시작일부터 저장 · 제출할 수 있습니다.':`${upName(m)}가 확정된 뒤에 저장 · 제출할 수 있습니다.`);
  if(submit&&showBad(aid,(d,at)=>agrBad(m,d,at)))return;
  const doc={kind:m.k,items:d.items,ms:d.ms,routine:rtText(d),st:submit?'review':'draft',step:0,msg:d.msg||'',log:submit?logAdd(agr[aid],'컨펌 요청'):(agr[aid]?.log||[]),at:Date.now()};
  const go=()=>run(async()=>{await db.doc('agr/'+aid).set(doc);delete drafts[aid]},submit?'제출했습니다.':'임시저장했습니다.');
@@ -1295,7 +1298,7 @@ function decide(ok){const aid=sel,d=agr[aid],c=lines[aid]?.chain||[],msg=($('#ev
  const patch=!ok?{st:'rejected',step:d.step,msg}:last?{st:'done',step:d.step,msg:''}:{st:'review',step:d.step+1,msg:''};
  confirmBox(`${esc(meta(aid).title)}${ok?`를 ${act}할까요?`:'의 수정을 요청할까요?'}`,`<p>${!ok?`수정 요청 사항: ${esc(msg)}<br>작성자가 고쳐서 처음부터 다시 제출합니다.`:last?'확정되면 이 목표합의서로 2027년을 평가합니다.':`다음 차례: ${esc(who(c[d.step+1]))}`}</p>`,act,
   ()=>run(()=>db.doc('agr/'+aid).update({...patch,log:logAdd(d,act,ok?'':msg),decidedAt:Date.now()}),ok?`${act}했습니다.`:'수정을 요청했습니다.'))}
-async function syncLines(){if(syncing)return;syncing=true;try{const want=Object.fromEntries(allAids().map(a=>[a,{author:meta(a).author||null,chain:chainOf(a)}])),b=db.batch();let n=0;
+async function syncLines(){if(syncing)return;syncing=true;try{const want=Object.fromEntries(allAids().map(a=>[a,{author:meta(a).author||null,chain:chainOf(a),parent:parentAid(meta(a))}])),b=db.batch();let n=0;
  for(const[id,v]of Object.entries(want)){if(JSON.stringify(lines[id]??null)!==JSON.stringify(v)){b.set(db.doc('lines/'+id),v);n++}}
  for(const id of Object.keys(lines))if(!want[id]){b.delete(db.doc('lines/'+id));n++}
  if(n)await b.commit();note('line')}catch(e){console.error(e);note('line','승인 단계를 갱신하지 못했습니다. 30초마다 다시 시도합니다. 이 알림이 사라질 때까지 창을 닫지 마세요.');setTimeout(trySync,30000)}syncing=false}
